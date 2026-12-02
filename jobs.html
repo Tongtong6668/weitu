@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>找岗位 · 卫途 WEITU</title>
+<meta name="description" content="按省份、城市、学历、单位类型与核验状态筛选公共卫生相关岗位。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><span class="mark">✳</span><span>卫途<small>PUBLIC HEALTH CAREERS</small></span></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a>
+      <a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px">岗位大厅</h2>
+    <span class="more" id="libNote">正在载入…</span>
+  </div>
+
+  <div class="filters">
+    <div class="tabs" id="tabs">
+      <button data-type="" aria-pressed="true">全部机会</button>
+      <button data-type="正式招聘" aria-pressed="false">正式招聘</button>
+      <button data-type="博士后" aria-pressed="false">博士后</button>
+      <button data-type="实习" aria-pressed="false">实习机会</button>
+      <button data-type="收藏" aria-pressed="false">我的收藏</button>
+    </div>
+    <div class="fields">
+      <label>关键词<input id="q" type="search" placeholder="岗位、单位、专业"></label>
+      <label>省份<select id="province"></select></label>
+      <label>学历<select id="degree"></select></label>
+      <label>单位类型<select id="category"></select></label>
+      <label>核验状态<select id="verification"></select></label>
+      <label>截止状态<select id="date">
+        <option value="">全部</option>
+        <option value="soon">7 日内截止</option>
+        <option value="expired">公告已截止</option>
+        <option value="unknown">截止待确认</option>
+      </select></label>
+      <label>投递进度<select id="progress"></select></label>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <span id="resultCount" aria-live="polite"></span>
+    <div class="right">
+      <select id="sort" aria-label="排序">
+        <option value="deadline">截止日期优先</option>
+        <option value="org">单位名称</option>
+        <option value="lead">最新采集优先</option>
+      </select>
+      <button id="reset" type="button">重置筛选</button>
+    </div>
+  </div>
+
+  <div class="cards" id="results"><div class="empty">正在加载岗位库…</div></div>
+  <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
+
+  <p class="notice">
+    记录含正式库与自动采集线索，两者以「核验状态」区分：标记为「官方已核对」的条目已查阅原文；其余为待核验线索，岗位条件与截止时间须以招聘方公告为准。
+    本站不提供整库下载。
+  </p>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。反馈：<a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
+
+const PAGE = 30;
+let all = [], view = [], shown = PAGE, typeFilter = '', srcFilter = '';
+
+function fillSelect(id, list, label) {
+  const el = $('#' + id);
+  el.innerHTML = '<option value="">' + label + '</option>' +
+    list.map(v => '<option value="' + esc(v) + '">' + esc(v) + '</option>').join('');
+}
+const uniq = key => Array.from(new Set(all.map(j => j[key]).filter(Boolean))).sort();
+
+function buildFilters() {
+  fillSelect('province', uniq('province'), '全部省份');
+  fillSelect('degree', Array.from(new Set(all.flatMap(j => Array.isArray(j.degree) ? j.degree : []))).sort(), '全部学历');
+  fillSelect('category', uniq('category'), '全部类型');
+  fillSelect('verification', uniq('verification'), '全部状态');
+  $('#progress').innerHTML = '<option value="">全部进度</option>' +
+    STAGES.map(s => '<option>' + s + '</option>').join('');
+}
+
+function match(j) {
+  if (srcFilter && j.src !== srcFilter) return false;
+  const q = ($('#q').value || '').trim().toLowerCase();
+  if (q) {
+    const hay = [j.title, j.org, j.major, j.province, j.city, j.src, j.employment].join(' ').toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  if (typeFilter === '收藏') { if (!isSaved(j.id)) return false; }
+  else if (typeFilter && (j.type || '').indexOf(typeFilter) < 0) return false;
+
+  if ($('#province').value && j.province !== $('#province').value) return false;
+  if ($('#category').value && j.category !== $('#category').value) return false;
+  if ($('#verification').value && j.verification !== $('#verification').value) return false;
+  if ($('#degree').value && !(j.degree || []).includes($('#degree').value)) return false;
+  if ($('#progress').value && progressOf(j.id) !== $('#progress').value) return false;
+
+  const dsel = $('#date').value;
+  if (dsel) {
+    const d = daysLeft(j.deadline);
+    if (dsel === 'soon' && !(d !== null && d >= 0 && d <= 7)) return false;
+    if (dsel === 'expired' && !(d !== null && d < 0)) return false;
+    if (dsel === 'unknown' && j.deadline) return false;
+  }
+  return true;
+}
+
+function sortView() {
+  const s = $('#sort').value;
+  view.sort((a, b) => {
+    if (s === 'org') return (a.org || '').localeCompare(b.org || '', 'zh');
+    if (s === 'lead') {
+      const A = a.foundAt || '', B = b.foundAt || '';
+      return B.localeCompare(A);
+    }
+    const da = daysLeft(a.deadline), db = daysLeft(b.deadline);
+    if (da !== null && db !== null) return da - db;
+    if (da !== null) return -1;
+    if (db !== null) return 1;
+    return 0;
+  });
+}
+
+function render() {
+  view = all.filter(match);
+  sortView();
+  $('#resultCount').textContent = '共 ' + view.length.toLocaleString('zh-CN') + ' 条记录' +
+    (view.length > shown ? '，已显示前 ' + shown + ' 条' : '');
+  $('#results').innerHTML = view.length
+    ? view.slice(0, shown).map(jobCard).join('')
+    : '<div class="empty">没有符合条件的记录。可尝试放宽筛选或清空关键词。</div>';
+  $('#moreWrap').style.display = view.length > shown ? 'block' : 'none';
+}
+
+function applyParam() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('q')) $('#q').value = p.get('q');
+  if (p.get('src')) {
+    srcFilter = p.get('src');
+    const tip = document.createElement('div');
+    tip.className = 'filters';
+    tip.style.cssText = 'padding:10px 14px;display:flex;align-items:center;gap:12px;font-size:14px';
+    tip.innerHTML = '正在查看来源 <b>' + esc(srcFilter) + '</b> 的岗位' +
+      '<button type="button" id="srcClear" style="margin-left:auto;padding:5px 13px">清除来源筛选</button>';
+    $('#tabs').closest('.filters').before(tip);
+    tip.querySelector('#srcClear').addEventListener('click', () => {
+      srcFilter = ''; tip.remove(); shown = PAGE; render();
+    });
+  }
+  if (p.get('type')) {
+    typeFilter = p.get('type');
+    $$('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === typeFilter)));
+  }
+}
+
+$('#tabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-type]');
+  if (!b) return;
+  typeFilter = b.dataset.type;
+  $$('#tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  shown = PAGE; render();
+});
+['q','province','degree','category','verification','date','progress'].forEach(id => {
+  $('#' + id).addEventListener('input', () => { shown = PAGE; render(); });
+});
+$('#sort').addEventListener('change', render);
+$('#reset').addEventListener('click', () => {
+  ['q','province','degree','category','verification','date','progress'].forEach(id => { $('#' + id).value = ''; });
+  typeFilter = ''; shown = PAGE;
+  $$('#tabs button').forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)));
+  render();
+});
+$('#more').addEventListener('click', () => { shown += PAGE; render(); });
+
+document.addEventListener('weitu:saved', () => { if (typeFilter === '收藏') render(); });
+
+(async () => {
+  try {
+    const D = await loadData();
+    all = D.jobs;
+    const r = D.refresh || {};
+    $('#libNote').innerHTML = '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录 · 采集于 ' +
+      esc(fmtTime(r.updated_at)) + '（' + esc(ageText(r.updated_at)) + '）';
+    buildFilters();
+    applyParam();
+    render();
+  } catch (e) {
+    $('#results').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
