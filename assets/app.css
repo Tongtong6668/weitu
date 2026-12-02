@@ -203,3 +203,36 @@ footer a{color:#7b8f8a}
   .dir span{font-size:12.5px}
   .stat strong,.mecard strong{font-size:22px}
 }
+
+/* ---------- 全国医学高校 ---------- */
+.provbar{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.provbar button{padding:5px 10px;font-size:12.5px;border-radius:16px;background:#fff;color:#3c5551;font-weight:600}
+.provbar button span{margin-left:5px;color:var(--muted);font-weight:600;font-size:11.5px}
+.provbar button.on{background:var(--green);color:#fff;border-color:var(--green)}
+.provbar button.on span{color:#cfe9dd}
+.ugrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.ucard{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:9px}
+.uhead{display:flex;align-items:center;gap:8px}
+.uhead .up{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
+.ucard h3{font-size:16px;font-weight:750;line-height:1.4}
+.ulinks{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 9px;border-radius:7px;
+  border:1px solid var(--line);background:#f8fbf9;color:var(--green);font-weight:600}
+.chip:hover{background:#eef7f1;text-decoration:none;border-color:var(--green)}
+.chip.off{color:#9aa9a4;background:#f6f8f7;border-style:dashed;font-weight:500}
+.ucols{display:flex;gap:6px;flex-wrap:wrap;padding-top:2px}
+.ucol{display:flex;flex-direction:column;border:1px solid #e3ece7;border-radius:8px;padding:5px 9px;background:#fbfdfc;color:var(--ink);min-width:0}
+.ucol:hover{background:#f2f9f5;border-color:var(--green);text-decoration:none}
+.ucol b{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+.ucol span{font-size:10.5px;color:var(--muted)}
+.unone{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:7px 9px}
+.ufoot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);border-top:1px solid #eef4f1;padding-top:8px;margin-top:auto}
+.stat .sub{display:block;font-size:11px;color:#9aa9a4;margin-top:1px}
+@media (max-width:640px){.ugrid{grid-template-columns:1fr}.provbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .provbar button{flex:none}}
+.medbanner{display:flex;align-items:center;gap:14px;justify-content:space-between;background:#fff;border:1px solid var(--line);
+  border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);color:inherit;flex-wrap:wrap}
+.medbanner:hover{border-color:var(--green);text-decoration:none;background:#fbfdfc}
+.medbanner b{font-size:24px;color:var(--green);font-weight:750}
+.medbanner span{font-size:13.5px;color:var(--muted)}
+.medbanner .mbgo{font-size:13px;color:var(--green);font-weight:650;white-space:nowrap}
