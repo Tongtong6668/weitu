@@ -190,10 +190,9 @@ $('#file').addEventListener('change', e => {
     // 收藏需要按 id 查岗位，这里分片补齐；先渲染一次，后续片到再刷新
     const ids = saved();
     if (!ids.length) { render(); return; }
-    $('#list').innerHTML = '<div class="empty">正在载入岗位库…</div>';
-    JOBS = await loadAllJobs((loaded, total) => {
-      $('#list').innerHTML = '<div class="empty">正在载入岗位库 ' + loaded + '/' + total + ' 片…</div>';
-    });
+    // 只下载收藏所在的那 1～2 个分片，不拉整库
+    $('#list').innerHTML = '<div class="empty">正在载入收藏…</div>';
+    JOBS = await loadJobsByIds(ids);
     render();
   } catch (e) {
     $('#list').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
