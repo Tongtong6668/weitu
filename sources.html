@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>求职导航 · 卫途 WEITU</title>
+<meta name="description" content="公共卫生求职资源库：疾控、政府事业单位、医院、高校科研院所、医药企业、国际组织、招聘平台与实习项目，含境外院校招聘入口。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><span class="mark">✳</span><span>卫途<small>PUBLIC HEALTH CAREERS</small></span></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a>
+      <a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px">公共卫生求职资源库</h2>
+    <span class="more" id="srcCount">正在载入…</span>
+  </div>
+
+  <p class="notice" style="margin:0 0 14px">
+    按职能划分为八类。标注「官方网址已核验」的入口已实际访问并核对页面标题；标注「官网入口（自动核验受限）」的站点真实存在但拒绝自动化访问；
+    其余为检索入口，打开的是搜索页，不冒充官方原文。未经查阅原文的岗位不会标记为已核验。
+  </p>
+
+  <div class="groups" id="groups"></div>
+
+  <div class="filters" style="padding:12px">
+    <div class="fields">
+      <label>搜索<input id="sq" type="search" placeholder="名称、描述或关键词"></label>
+      <label>地区<select id="sregion"></select></label>
+      <label>状态<select id="sbadge"></select></label>
+      <label>范围<select id="sorigin">
+        <option value="">全部</option>
+        <option value="domestic">境内</option>
+        <option value="overseas">境外院校/机构</option>
+      </select></label>
+    </div>
+  </div>
+
+  <div class="srcgrid" id="srcgrid"><div class="empty">正在加载来源清单…</div></div>
+  <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。发现失效链接请联系 <a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
+
+const PAGE = 36;
+let SRC = [], jobsIdx = {}, view = [], shown = PAGE, gFilter = '';
+
+function sourceHref(r) {
+  if (r.url) return r.url;
+  const wechat = (r.actions || []).some(a => a.indexOf('微信') > -1);
+  return wechat
+    ? 'https://weixin.sogou.com/weixin?type=2&query=' + encodeURIComponent(r.name)
+    : 'https://www.bing.com/search?q=' + encodeURIComponent(r.name + ' 招聘 官方入口');
+}
+function linkNote(r) {
+  if (!r.url) return '· 检索入口，非官方原文';
+  return r.urlVerified ? '· 官方网址已核验' : '· 官网入口（自动核验受限）';
+}
+function badgeClass(r) {
+  if (r.origin === 'overseas') return 'ov';
+  if (r.badge === '公众号待核验') return 'warn';
+  if (r.badge === '高校官网入口') return 'site';
+  return '';
+}
+
+function renderGroups() {
+  const counts = {};
+  SRC.forEach(r => { counts[r.group] = (counts[r.group] || 0) + 1; });
+  $('#groups').innerHTML = GROUPS.map(g =>
+    '<button type="button" data-g="' + g.k + '" aria-pressed="' + String(gFilter === g.k) + '">' +
+    '<span class="ic">' + icon(g.ic, 18) + '</span>' + esc(g.n) +
+    '<span class="n">' + (counts[g.k] || 0) + '</span></button>'
+  ).join('');
+}
+
+function match(r) {
+  if (gFilter && r.group !== gFilter) return false;
+  const q = ($('#sq').value || '').trim().toLowerCase();
+  if (q) {
+    const hay = [r.name, r.desc, (r.tags || []).join(' '), r.category, r.region].join(' ').toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  if ($('#sregion').value && r.region !== $('#sregion').value) return false;
+  if ($('#sbadge').value && r.badge !== $('#sbadge').value) return false;
+  if ($('#sorigin').value && (r.origin || 'domestic') !== $('#sorigin').value) return false;
+  return true;
+}
+
+function card(r) {
+  const idx = SRC.indexOf(r);
+  const n = jobsIdx[r.name] || 0;
+  const href = sourceHref(r);
+  const seg = (r.desc || '').split('；')[0];
+  return '<div class="sourcecard">' +
+    '<div class="schead"><span class="s-badge ' + badgeClass(r) + '">' + esc(r.badge || '来源入口') + '</span>' +
+    '<span class="s-region">' + esc(groupName(r.group)) + ' · ' + esc(r.region || '全国') + '</span></div>' +
+    '<h3>' + esc(r.name) + '</h3>' +
+    '<p class="s-desc">' + esc(seg) + '</p>' +
+    '<div class="s-tags">' + (r.tags || []).slice(0, 4).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
+    '<p class="s-ev">' + esc(r.evidence || '') + ' ' + linkNote(r) + ' · 本库收录 ' + n + ' 条</p>' +
+    '<div class="s-foot">' +
+    '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="primary" ' +
+    'style="background:var(--green);color:#fff;border-color:var(--green)">' + (r.url ? '访问官网 ↗' : '检索来源 ↗') + '</a>' +
+    (n > 0
+      ? '<a href="jobs.html?src=' + encodeURIComponent(r.name) + '"><button type="button">查看收录岗位</button></a>'
+      : '<button type="button" disabled>暂无收录</button>') +
+    '<button type="button" data-copy="' + idx + '" title="复制检索词">复制</button>' +
+    '</div></div>';
+}
+
+function render() {
+  view = SRC.filter(match);
+  $('#srcCount').textContent = '显示 ' + view.length + ' / ' + SRC.length + ' 个来源';
+  view.sort((a, b) => {
+    const an = jobsIdx[a.name] || 0, bn = jobsIdx[b.name] || 0;
+    if (bn !== an) return bn - an;
+    return (a.name || '').localeCompare(b.name || '', 'zh');
+  });
+  $('#srcgrid').innerHTML = view.length
+    ? view.slice(0, shown).map(card).join('')
+    : '<div class="empty">没有符合条件的来源。</div>';
+  $('#moreWrap').style.display = view.length > shown ? 'block' : 'none';
+}
+
+$('#groups').addEventListener('click', e => {
+  const b = e.target.closest('button[data-g]');
+  if (!b) return;
+  const k = b.dataset.g;
+  gFilter = (gFilter === k) ? '' : k;
+  shown = PAGE;
+  renderGroups(); render();
+});
+['sq','sregion','sbadge','sorigin'].forEach(id => $('#' + id).addEventListener('input', () => { shown = PAGE; render(); }));
+$('#more').addEventListener('click', () => { shown += PAGE; render(); });
+
+$('#srcgrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-copy]');
+  if (!b) return;
+  const r = SRC[+b.dataset.copy];
+  copyText(r.name + ' ' + ((r.tags || []).join(' ') || '招聘'));
+});
+
+(async () => {
+  try {
+    const D = await loadData();
+    SRC = D.sources.slice();
+    D.jobs.forEach(j => { if (j.src) jobsIdx[j.src] = (jobsIdx[j.src] || 0) + 1; });
+
+    const regions = Array.from(new Set(SRC.map(r => r.region).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh'));
+    const badges = Array.from(new Set(SRC.map(r => r.badge).filter(Boolean)));
+    $('#sregion').innerHTML = '<option value="">全部地区</option>' + regions.map(v => '<option>' + esc(v) + '</option>').join('');
+    $('#sbadge').innerHTML = '<option value="">全部状态</option>' + badges.map(v => '<option>' + esc(v) + '</option>').join('');
+
+    renderGroups();
+    render();
+  } catch (e) {
+    $('#srcgrid').innerHTML = '<div class="empty">来源清单读取失败：' + esc(e.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
