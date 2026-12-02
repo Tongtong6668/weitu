@@ -66,6 +66,8 @@ jobs:
           git config user.name "weitu-bot"
           git config user.email "weitu-bot@users.noreply.github.com"
           git add -A data reports
+          # 抓取缓存不入库：体积大且含页面正文，只留在 runner 上
+          git reset -q data/med/_cand.json data/med/_fetch.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "本次无新增内容，不产生提交"
           else
