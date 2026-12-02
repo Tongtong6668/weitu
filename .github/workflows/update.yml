@@ -55,6 +55,7 @@ jobs:
             echo "本次无新增线索，不产生提交"
           else
             git commit -m "chore: 自动更新岗位线索 $(TZ=Asia/Shanghai date +%Y-%m-%d\ %H:%M)"
+            git pull --rebase --autostash origin main || true
             git push
           fi
 
