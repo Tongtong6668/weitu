@@ -84,7 +84,30 @@ def key_of(title, org, url):
     return "p" + hashlib.md5(raw.encode("utf-8")).hexdigest()[:12]
 
 
-def fetch(url, timeout=25):
+def fetch(url, timeout=25, retries=2):
+    """抓取页面。DNS/TLS 握手类偶发错误重试一次，连续失败才放弃。"""
+    last = None
+    for attempt in range(retries + 1):
+        try:
+            return _fetch_once(url, timeout)
+        except Exception as e:  # noqa: BLE001 - 需要区分的只有是否值得重试
+            last = e
+            name = type(e).__name__
+            msg = str(e)
+            transient = (
+                "name resoluti" in msg
+                or "BAD_ECPOINT" in msg
+                or "timed out" in msg
+                or "Connection reset" in msg
+                or name in ("URLError", "TimeoutError", "ConnectionResetError")
+            )
+            if not transient or attempt == retries:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+    raise last
+
+
+def _fetch_once(url, timeout):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
