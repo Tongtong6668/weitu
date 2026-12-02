@@ -187,8 +187,13 @@ $('#file').addEventListener('change', e => {
 
 (async () => {
   try {
-    const D = await loadData();
-    JOBS = D.jobs;
+    // 收藏需要按 id 查岗位，这里分片补齐；先渲染一次，后续片到再刷新
+    const ids = saved();
+    if (!ids.length) { render(); return; }
+    $('#list').innerHTML = '<div class="empty">正在载入岗位库…</div>';
+    JOBS = await loadAllJobs((loaded, total) => {
+      $('#list').innerHTML = '<div class="empty">正在载入岗位库 ' + loaded + '/' + total + ' 片…</div>';
+    });
     render();
   } catch (e) {
     $('#list').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
