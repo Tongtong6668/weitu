@@ -236,3 +236,5 @@ footer a{color:#7b8f8a}
 .medbanner b{font-size:24px;color:var(--green);font-weight:750}
 .medbanner span{font-size:13.5px;color:var(--muted)}
 .medbanner .mbgo{font-size:13px;color:var(--green);font-weight:650;white-space:nowrap}
+.replink{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.replink a{color:var(--green);font-weight:600}
