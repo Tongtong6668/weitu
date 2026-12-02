@@ -97,16 +97,26 @@ async function pullLatest(showInfo){
 function showRefreshInfo(gained,done,mode){
  const el=$('refreshInfo');if(!el)return;el.style.display='block';
  const r=refreshMeta||{};const m=ageMin(r.updated_at);
+ const stale=m===null||m>20;
+ el.style.background=stale?'#fff8e6':'#eef6f4';
+ el.style.borderColor=stale?'#e8d49a':'#cfe6e0';
  let head=done?'<b style="color:#146b4b">云端采集完成，已载入最新结果</b>'
    :(m!==null&&m<=10?'<b>已是最新数据</b>':'<b>已读取云端数据</b>');
  let x=head+' · 采集时间 '+(r.updated_at?esc(fmtTime(r.updated_at)):'未知')+'（'+esc(ageText(r.updated_at))+'）';
  if(r.sources_total)x+=' · 来源成功 '+esc(String(r.sources_ok))+'/'+esc(String(r.sources_total));
  if(typeof r.added==='number')x+=' · 本次新增线索 '+esc(String(r.added))+' 条';
  if(gained>0)x+=' · 本页新增 '+gained+' 条';
- x+='<br><span style="color:#5b6b68">岗位库共 '+jobs.length+' 条记录；自动采集每天北京时间 09:00 运行。要立刻重新抓取各招聘来源的公告：'+
-  '<a href="'+cloudIssueUrl()+'" target="_blank" rel="noopener noreferrer" data-collect="1">请求云端采集 ↗</a>'+
-  '<span id="watchState" style="margin-left:10px;color:#8a6100"></span></span>';
- if(mode==='timeout')x+='<br><span style="color:#8a6100">本次未检测到新的采集结果。云端任务通常需要 1–2 分钟，可稍后再点一次按钮读取。</span>';
+ x+='<br><span style="color:#5b6b68">岗位库共 '+jobs.length+' 条记录；自动采集每天北京时间 09:00 运行。</span>';
+ if(stale){
+  x+='<div style="margin-top:9px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+     '<a href="'+cloudIssueUrl()+'" target="_blank" rel="noopener noreferrer" data-collect="1" '+
+     'style="display:inline-block;padding:7px 15px;background:#1b7a55;color:#fff;border-radius:8px;text-decoration:none;font-size:13.5px">立即抓取各来源公告 ↗</a>'+
+     '<span id="watchState" style="color:#8a6100;font-size:13px">在新页面点一次「Create」提交，回到本页自动等待结果</span></div>';
+ }else{
+  x+='<br><span style="color:#5b6b68">需要立刻重新抓取：<a href="'+cloudIssueUrl()+'" target="_blank" rel="noopener noreferrer" data-collect="1">请求云端采集 ↗</a>'+
+     '<span id="watchState" style="margin-left:10px;color:#8a6100"></span></span>';
+ }
+ if(mode==='timeout')x+='<br><span style="color:#8a6100">本次尚未检测到新的采集结果。云端任务通常需要 1–2 分钟，可稍后再点按钮读取。</span>';
  el.innerHTML=x;
  const a=el.querySelector('[data-collect]');
  if(a)a.addEventListener('click',()=>startWatch());
@@ -151,6 +161,7 @@ async function boot(){
   if($('libNote'))$('libNote').textContent='岗位库加载失败';
  }}
 $('refreshBtn').onclick=async()=>{if(pendingLeads.length){}await pullLatest(true)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&refreshMeta)pullLatest(false)});
 $('discToggle').onclick=()=>{discOpen=!discOpen;$('discToggle').textContent=discOpen?'收起':'展开';renderDiscover()};
 sourceView();boot();
 </script></body></html>
