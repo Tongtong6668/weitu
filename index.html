@@ -35,13 +35,22 @@
       <a href="jobs.html?q=应届">应届生</a>
       <a href="jobs.html?q=博士后">博士后</a>
     </div>
+    <p class="herotime">
+      <span>数据更新于 <b id="dataTime">载入中…</b></span>
+      <span class="sep">·</span>
+      <span>每日北京时间 09:00 自动采集</span>
+    </p>
   </section>
 
   <section class="stats" aria-label="数据概览">
-    <div class="stat"><div class="ic" id="ic1"></div><strong id="stTotal">—</strong><span>有效岗位</span></div>
-    <div class="stat"><div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>近 7 天新增</span></div>
-    <div class="stat"><div class="ic" id="ic3"></div><strong id="stSoon">—</strong><span>即将截止</span></div>
-    <div class="stat"><div class="ic" id="ic4"></div><strong id="stSrc">—</strong><span>信息来源</span></div>
+    <a class="stat" href="jobs.html"><span class="go">›</span>
+      <div class="ic" id="ic1"></div><strong id="stTotal">—</strong><span>有效岗位</span></a>
+    <a class="stat" href="jobs.html?since=7"><span class="go">›</span>
+      <div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>近 7 天新增</span></a>
+    <a class="stat" href="jobs.html?date=soon"><span class="go">›</span>
+      <div class="ic" id="ic3"></div><strong id="stSoon">—</strong><span>即将截止</span></a>
+    <a class="stat" href="sources.html"><span class="go">›</span>
+      <div class="ic" id="ic4"></div><strong id="stSrc">—</strong><span>信息来源</span></a>
   </section>
 
   <section class="sect">
@@ -156,12 +165,18 @@ async function paint(){
     $('#stSoon').textContent=all.filter(j=>{const d=daysLeft(j.deadline);return d!==null&&d>=0&&d<=7}).length;
     $('#stSrc').textContent=D.sources.length;
 
-    // 近 7 天新增：自动采集在最近 7 天内发现的线索数
+    // 近 7 天新增：与 jobs.html?since=7 同一口径（合并去重后的列表）
     const weekAgo=Date.now()-7*86400000;
-    $('#stNew').textContent=D.leads.filter(l=>{
-      const t=new Date(l.foundAt||0).getTime();
+    $('#stNew').textContent=all.filter(j=>{
+      const t=new Date(j.foundAt||0).getTime();
       return isFinite(t)&&t>=weekAgo;
     }).length;
+
+    // 数据更新时间（采集时间以北京时间为准）
+    const r0=D.refresh||{};
+    $('#dataTime').textContent=r0.updated_at
+      ? fmtTime(r0.updated_at)+'（'+ageText(r0.updated_at)+'）'
+      : '时间未知';
 
     const picked=all.slice().sort((x,y)=>{
       const da=daysLeft(x.deadline),db=daysLeft(y.deadline);
@@ -173,7 +188,7 @@ async function paint(){
     $('#latest').innerHTML=picked.length?picked.map(jobCard).join('')
       :'<div class="empty">岗位库为空，请检查 data/jobs.json</div>';
 
-    const r=D.refresh||{};
+    const r=r0;
     $('#updateNote').innerHTML=
       '更新记录：最近一次采集 '+esc(fmtTime(r.updated_at))+'（'+esc(ageText(r.updated_at))+'）'+
       (r.sources_total?' · 来源成功 '+esc(String(r.sources_ok))+'/'+esc(String(r.sources_total)):'')+
@@ -183,6 +198,7 @@ async function paint(){
   }catch(e){
     $('#latest').innerHTML='<div class="empty">岗位库读取失败：'+esc(e.message)+'。请通过 http(s) 网址访问本站。</div>';
     $('#updateNote').textContent='岗位库加载失败，暂无法显示更新记录。';
+    $('#dataTime').textContent='读取失败';
   }
 }
 paint();
