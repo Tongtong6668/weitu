@@ -1,11 +1,11 @@
 {
- "updated_at": "2026-12-02T23:42:58+08:00",
+ "updated_at": "2026-12-03T00:16:52+08:00",
  "trigger": "issues",
  "sources_total": 16,
- "sources_ok": 15,
- "sources_fail": 1,
- "found": 47,
- "added": 3,
+ "sources_ok": 14,
+ "sources_fail": 2,
+ "found": 32,
+ "added": 0,
  "pending_total": 35,
  "jobs_total": 8846,
  "detail": [
@@ -16,18 +16,18 @@
    "found": 2,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:18+08:00",
+   "checked_at": "2026-12-03T00:15:54+08:00",
    "seconds": 1.8
   },
   {
    "name": "北京大学公共卫生学院",
    "url": "https://sph.pku.edu.cn/xwgg/tzgg.htm",
-   "status": "ok",
-   "found": 15,
-   "added": 3,
-   "error": "",
-   "checked_at": "2026-12-02T23:42:19+08:00",
-   "seconds": 2.6
+   "status": "fail",
+   "found": 0,
+   "added": 0,
+   "error": "URLError: <urlopen error [Errno -3] Temporary failure in name resolution>",
+   "checked_at": "2026-12-03T00:15:56+08:00",
+   "seconds": 10.0
   },
   {
    "name": "复旦大学公共卫生学院",
@@ -36,8 +36,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:22+08:00",
-   "seconds": 3.6
+   "checked_at": "2026-12-03T00:16:06+08:00",
+   "seconds": 7.9
   },
   {
    "name": "中山大学公共卫生学院",
@@ -46,8 +46,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:26+08:00",
-   "seconds": 3.7
+   "checked_at": "2026-12-03T00:16:14+08:00",
+   "seconds": 4.1
   },
   {
    "name": "西安交通大学公共卫生学院",
@@ -56,8 +56,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:29+08:00",
-   "seconds": 1.9
+   "checked_at": "2026-12-03T00:16:18+08:00",
+   "seconds": 2.7
   },
   {
    "name": "吉林大学公共卫生学院",
@@ -66,7 +66,7 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:31+08:00",
+   "checked_at": "2026-12-03T00:16:21+08:00",
    "seconds": 2.7
   },
   {
@@ -76,7 +76,7 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:34+08:00",
+   "checked_at": "2026-12-03T00:16:23+08:00",
    "seconds": 1.7
   },
   {
@@ -86,8 +86,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:35+08:00",
-   "seconds": 1.8
+   "checked_at": "2026-12-03T00:16:25+08:00",
+   "seconds": 1.7
   },
   {
    "name": "中南大学湘雅公共卫生学院",
@@ -96,8 +96,8 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:37+08:00",
-   "seconds": 1.9
+   "checked_at": "2026-12-03T00:16:27+08:00",
+   "seconds": 2.0
   },
   {
    "name": "南京医科大学公共卫生学院",
@@ -106,8 +106,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:39+08:00",
-   "seconds": 1.9
+   "checked_at": "2026-12-03T00:16:29+08:00",
+   "seconds": 2.8
   },
   {
    "name": "南方医科大学公共卫生学院",
@@ -116,8 +116,8 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:41+08:00",
-   "seconds": 1.9
+   "checked_at": "2026-12-03T00:16:32+08:00",
+   "seconds": 2.2
   },
   {
    "name": "深圳市卫生健康委",
@@ -126,8 +126,8 @@
    "found": 0,
    "added": 0,
    "error": "URLError: <urlopen error [SSL: BAD_ECPOINT] bad ecpoint (_ssl.c:1011)>",
-   "checked_at": "2026-12-02T23:42:43+08:00",
-   "seconds": 3.2
+   "checked_at": "2026-12-03T00:16:34+08:00",
+   "seconds": 1.3
   },
   {
    "name": "北京协和医院",
@@ -136,8 +136,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:46+08:00",
-   "seconds": 4.4
+   "checked_at": "2026-12-03T00:16:35+08:00",
+   "seconds": 7.5
   },
   {
    "name": "清华大学学生职业发展指导中心",
@@ -146,7 +146,7 @@
    "found": 9,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:51+08:00",
+   "checked_at": "2026-12-03T00:16:42+08:00",
    "seconds": 1.3
   },
   {
@@ -156,8 +156,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:52+08:00",
-   "seconds": 3.1
+   "checked_at": "2026-12-03T00:16:44+08:00",
+   "seconds": 3.2
   },
   {
    "name": "华中科技大学就业信息网",
@@ -166,8 +166,8 @@
    "found": 18,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-02T23:42:55+08:00",
-   "seconds": 3.1
+   "checked_at": "2026-12-03T00:16:47+08:00",
+   "seconds": 5.1
   }
  ],
  "notice": "自动采集结果一律进入「待人工核验」队列；截止日期、学历、专业等条件须查阅原文后填写。"
