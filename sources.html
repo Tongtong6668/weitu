@@ -167,9 +167,10 @@ $('#srcgrid').addEventListener('click', e => {
 
 (async () => {
   try {
-    const D = await loadData();
-    SRC = D.sources.slice();
-    D.jobs.forEach(j => { if (j.src) jobsIdx[j.src] = (jobsIdx[j.src] || 0) + 1; });
+    // 来源清单自带 jobsCount（构建时预计算），导航页不必下载岗位库
+    const sources = await fetchJSON('data/sources.json', []);
+    SRC = (Array.isArray(sources) ? sources : []).slice();
+    SRC.forEach(r => { jobsIdx[r.name] = r.jobsCount || 0; });
 
     const regions = Array.from(new Set(SRC.map(r => r.region).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'zh'));
     const badges = Array.from(new Set(SRC.map(r => r.badge).filter(Boolean)));
