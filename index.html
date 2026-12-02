@@ -16,6 +16,7 @@
       <a href="index.html">首页</a>
       <a href="jobs.html">找岗位</a>
       <a href="sources.html">求职导航</a>
+      <a href="med.html">医学高校</a>
       <a href="me.html">我的</a>
     </div>
   </nav>
@@ -56,6 +57,20 @@
   <section class="sect">
     <div class="secthead"><h2>探索职业方向</h2></div>
     <div class="dirs" id="dirs"></div>
+  </section>
+
+  <section class="sect">
+    <div class="secthead">
+      <h2>全国医学高校</h2>
+      <a class="more" href="med.html">进入院校库 ›</a>
+    </div>
+    <a class="medbanner" href="med.html">
+      <div>
+        <b id="medTotal">—</b>
+        <span>所医学相关院校 · <b id="medProv">—</b> 个省级行政区 · <b id="medCollege">—</b> 个学院官网入口</span>
+      </div>
+      <span class="mbgo">按省份 / 学院类型筛选 ›</span>
+    </a>
   </section>
 
   <section class="sect">
@@ -159,7 +174,12 @@ $('#searchForm').addEventListener('submit',e=>{
 async function paint(){
   try{
     // 首页只读预算好的统计与首屏卡片（约 6 KB），不再下载整库
-    const H=await loadHome();
+    const [H, MI] = await Promise.all([loadHome(), fetchJSON('data/med/index.json', {})]);
+    if (MI && MI.total) {
+      $('#medTotal').textContent = MI.total;
+      $('#medProv').textContent = Object.keys(MI.provinces || {}).length;
+      $('#medCollege').textContent = MI.college || 0;
+    }
     const st=H.stats||{}, r=H.refresh||{};
     $('#stTotal').textContent=(st.total||0).toLocaleString('zh-CN');
     $('#stNew').textContent=st.new7||0;
