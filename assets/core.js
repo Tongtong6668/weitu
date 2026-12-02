@@ -75,15 +75,66 @@ function daysLeft(dl) {
 }
 
 /* ---------------- 数据加载 ---------------- */
-async function fetchJSON(path, fallback) {
+/* noCache=true 时才绕过浏览器缓存。默认走缓存：
+   GitHub Pages 返回 Cache-Control: max-age=600，手机第二次打开直接读本地缓存，
+   不必重复下载岗位库。只有点「刷新数据」才强制拿最新。 */
+async function fetchJSON(path, fallback, noCache) {
   try {
-    const r = await fetch(path + '?t=' + Date.now(), { cache: 'no-store' });
+    const url = noCache ? path + '?t=' + Date.now() : path;
+    const r = await fetch(url, noCache ? { cache: 'no-store' } : { cache: 'default' });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return await r.json();
   } catch (e) {
     if (fallback !== undefined) return fallback;
     throw e;
   }
+}
+
+/* 首页专用：只读预算好的统计与首屏卡片（约 6 KB），不碰全库 */
+let HOME = null;
+async function loadHome(force) {
+  if (HOME && !force) return HOME;
+  const h = await fetchJSON('data/home.json', null, !!force);
+  if (!h || !h.stats) throw new Error('首页数据读取失败');
+  HOME = h;
+  W.refresh = h.refresh || null;
+  return HOME;
+}
+
+/* 岗位大厅分片流式加载：第一片到达即可渲染首屏，其余片并发补齐
+   onPart(records, loadedChunks, totalChunks) */
+async function loadJobsStream(onPart, idx) {
+  if (!idx) idx = await fetchJSON('data/jobs/index.json', null);
+  if (!idx) throw new Error('分片索引读取失败');
+  const files = [];
+  for (let i = 0; i < idx.count; i++) {
+    files.push('data/jobs/p' + String(i).padStart(2, '0') + '.json');
+  }
+  const first = await fetchJSON(files[0], []);
+  if (onPart) onPart(first, 1, idx.count);
+  const queue = files.slice(1);
+  let loaded = 1;
+  const worker = async () => {
+    while (queue.length) {
+      const f = queue.shift();
+      let part = [];
+      try { part = await fetchJSON(f, []); } catch (e) { part = []; }
+      loaded++;
+      if (onPart) onPart(part, loaded, idx.count);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  return idx;
+}
+
+/* 需要全库的页面（我的收藏、来源统计）走这里，同分片口径 */
+async function loadAllJobs(onProgress) {
+  const chunks = [];
+  await loadJobsStream((recs, loaded, total) => {
+    chunks.push(recs);
+    if (onProgress) onProgress(loaded, total, chunks);
+  });
+  return [].concat.apply([], chunks);
 }
 
 /* 把自动采集线索转成与正式库一致的字段形状，并标记 isLead。
@@ -105,31 +156,13 @@ function normalizeLead(p) {
 
 async function loadData(force) {
   if (W.loaded && !force) return W;
-  const [jobs, pending, refresh, sources] = await Promise.all([
-    fetchJSON('data/jobs.json'),
-    fetchJSON('data/pending.json', []),
-    fetchJSON('data/refresh.json', null),
-    fetchJSON('data/sources.json', [])
+  const [recs, refresh, sources] = await Promise.all([
+    loadAllJobs(),
+    fetchJSON('data/refresh.json', null, !!force),
+    fetchJSON('data/sources.json', [], !!force)
   ]);
-  const leads = (Array.isArray(pending) ? pending : []).map(normalizeLead);
-  W.leads = leads;
-
-  // 按 url 去重：正式库优先，同链接的线索不再重复出现
-  const seen = new Set();
-  const merged = [];
-  (Array.isArray(jobs) ? jobs : []).forEach(j => {
-    const u = (j.url || '').trim();
-    if (u) seen.add(u);
-    merged.push(j);
-  });
-  leads.forEach(l => {
-    const u = (l.url || '').trim();
-    if (u && seen.has(u)) return;
-    if (u) seen.add(u);
-    merged.push(l);
-  });
-
-  W.jobs = merged;
+  W.jobs = Array.isArray(recs) ? recs : [];
+  W.leads = W.jobs.filter(j => j.isLead);
   W.sources = Array.isArray(sources) ? sources : [];
   W.refresh = refresh || null;
   W.loaded = true;
