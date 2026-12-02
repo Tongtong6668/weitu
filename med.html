@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全国医学高校 · 卫途 WEITU</title>
+<meta name="description" content="全国31省级行政区医学高校招聘来源库：公共卫生学院、医学院、护理学院官网，人事处与人才招聘栏目，逐校核验，按省份与学院类型检索。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><span class="mark">✳</span><span>卫途<small>PUBLIC HEALTH CAREERS</small></span></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a>
+      <a href="med.html">医学高校</a>
+      <a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px">全国医学高校</h2>
+    <span class="more" id="upd">正在载入…</span>
+  </div>
+
+  <p class="notice" style="margin:0 0 14px" id="notice">
+    覆盖全国 31 个省级行政区的医学相关院校。每条入口都经过真实访问：只有页面能打开、站点属于该校、标题命中学院或招聘栏目才会上架。
+    打不开或被拒绝访问的站点不显示，记在核验报告的未通过清单里，不用检索页冒充官网。
+  </p>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="filters">
+    <div class="fields">
+      <label>搜索<input id="q" type="search" placeholder="学校、学院、城市"></label>
+      <label>省份<select id="fp"><option value="">全部省份</option></select></label>
+      <label>学院类型<select id="ft"><option value="">全部类型</option></select></label>
+      <label>层次<select id="fl"><option value="">全部层次</option></select></label>
+      <label>核验状态<select id="fs">
+        <option value="">全部状态</option>
+        <option value="3">官网+学院+招聘 齐全</option>
+        <option value="2">部分核验</option>
+        <option value="1">待补充</option>
+      </select></label>
+    </div>
+  </div>
+
+  <div class="provbar" id="provbar"></div>
+
+  <div class="ugrid" id="grid"><div class="empty">正在加载院校库…</div></div>
+  <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。院校信息有误或入口失效，请邮件 <a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
+
+const PAGE = 24;
+let UNIV = [], IDX = {}, view = [], shown = PAGE, provF = '';
+
+const TYPE_ORDER = ['公共卫生','医学','基础医学','临床医学','护理','中医药','医学技术','卫生健康','其他'];
+
+function linkChip(href, label, cls) {
+  if (!href) return '<span class="chip off">' + label + ' · 未核验</span>';
+  return '<a class="chip ' + (cls || '') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer">' + label + ' ↗</a>';
+}
+
+function card(r) {
+  const cols = (r.c || []).slice(0, 6).map(c =>
+    '<a class="ucol" href="' + esc(c.u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(c.n) + '">' +
+    '<b>' + esc(c.n) + '</b><span>' + esc(c.t) + '</span></a>').join('');
+  const st = r.sd === 3 ? ['site', '已核验'] : (r.sd === 2 ? ['warn', '部分核验'] : ['warn', '待补充']);
+  return '<article class="ucard">' +
+    '<div class="uhead"><span class="s-badge ' + st[0] + '">' + st[1] + '</span>' +
+    '<span class="up">' + esc(r.p) + (r.city ? ' · ' + esc(r.city) : '') + ' · ' + esc(r.lv) + '</span></div>' +
+    '<h3>' + esc(r.u) + '</h3>' +
+    '<div class="ulinks">' + linkChip(r.site, '学校官网') + linkChip(r.hr, '人事处') + linkChip(r.rz, '人才招聘') + '</div>' +
+    (cols ? '<div class="ucols">' + cols + '</div>' : '<p class="unone">未找到可核验的学院官网入口</p>') +
+    '<div class="ufoot"><span>' + (r.n ? '收录岗位 ' + r.n + ' 条' : '暂未收录岗位') + '</span>' +
+    '<span>' + (r.chk ? '核验 ' + esc(r.chk) : '') + '</span></div>' +
+    '</article>';
+}
+
+function match(r) {
+  if (provF && r.p !== provF) return false;
+  const q = ($('#q').value || '').trim().toLowerCase();
+  if (q) {
+    const hay = [r.u, r.p, r.city, (r.c || []).map(c => c.n + c.t).join(' ')].join(' ').toLowerCase();
+    if (hay.indexOf(q) < 0) return false;
+  }
+  if ($('#fp').value && r.p !== $('#fp').value) return false;
+  if ($('#ft').value && !(r.c || []).some(c => c.t === $('#ft').value)) return false;
+  if ($('#fl').value && r.lv !== $('#fl').value) return false;
+  if ($('#fs').value && String(r.sd) !== $('#fs').value) return false;
+  return true;
+}
+
+function render() {
+  view = UNIV.filter(match);
+  const lv = x => (x.lv === '本科' ? 1 : 0);
+  view.sort((a, b) => (b.sd - a.sd) || (lv(b) - lv(a)) || (b.c.length - a.c.length) || (b.n - a.n) || a.u.localeCompare(b.u, 'zh'));
+  $('#grid').innerHTML = view.length ? view.slice(0, shown).map(card).join('')
+    : '<div class="empty">没有符合条件的院校。换个关键词或清空筛选试试。</div>';
+  $('#moreWrap').style.display = view.length > shown ? 'block' : 'none';
+}
+
+function renderProv() {
+  const provs = Object.keys(IDX.provinces || {});
+  $('#provbar').innerHTML = '<button type="button" data-p="" class="' + (provF ? '' : 'on') + '">全部<span>' + UNIV.length + '</span></button>' +
+    provs.map(p => '<button type="button" data-p="' + esc(p) + '" class="' + (provF === p ? 'on' : '') + '">' +
+      esc(p) + '<span>' + IDX.provinces[p].n + '</span></button>').join('');
+}
+
+function renderStats() {
+  const cards = [
+    ['院校总数', IDX.total || 0, '按省逐校建档'],
+    ['覆盖省份', Object.keys(IDX.provinces || {}).length, '省级行政区'],
+    ['已核验学院页', IDX.college || 0, '学院官网入口'],
+    ['收录岗位', IDX.jobs || 0, '来自院校公告'],
+  ];
+  $('#stats').innerHTML = cards.map(([k, v, s]) =>
+    '<div class="stat"><strong>' + v + '</strong><span>' + k + '</span><span class="sub">' + s + '</span></div>').join('');
+}
+
+$('#provbar').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]');
+  if (!b) return;
+  provF = b.dataset.p;
+  $('#fp').value = provF;
+  shown = PAGE; renderProv(); render();
+});
+['q', 'fp', 'ft', 'fl', 'fs'].forEach(id => $('#' + id).addEventListener('input', () => {
+  shown = PAGE; if (id === 'fp') { provF = $('#fp').value; renderProv(); } render();
+}));
+$('#more').addEventListener('click', () => { shown += PAGE; render(); });
+
+(async () => {
+  try {
+    const [idx, list] = await Promise.all([
+      fetchJSON('data/med/index.json', {}),
+      fetchJSON('data/med/univ.json', [])
+    ]);
+    IDX = idx || {}; UNIV = Array.isArray(list) ? list : [];
+    $('#upd').textContent = '最近更新 ' + fmtTime(IDX.updated);
+
+    const provs = Object.keys(IDX.provinces || {});
+    $('#fp').innerHTML = '<option value="">全部省份</option>' + provs.map(p =>
+      '<option value="' + esc(p) + '">' + esc(p) + '（' + IDX.provinces[p].n + '）</option>').join('');
+    const ti = x => { const i = TYPE_ORDER.indexOf(x); return i < 0 ? 99 : i; };
+    const types = Object.keys(IDX.types || {}).sort((a, b) => ti(a) - ti(b));
+    $('#ft').innerHTML = '<option value="">全部类型</option>' + types.map(t =>
+      '<option value="' + esc(t) + '">' + esc(t) + '（' + IDX.types[t] + '）</option>').join('');
+    $('#fl').innerHTML = '<option value="">全部层次</option>' + Object.keys(IDX.levels || {}).map(l =>
+      '<option value="' + esc(l) + '">' + esc(l) + '（' + IDX.levels[l] + '）</option>').join('');
+
+    renderStats(); renderProv(); render();
+  } catch (e) {
+    $('#grid').innerHTML = '<div class="empty">院校库读取失败：' + esc(e.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
