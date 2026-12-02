@@ -137,6 +137,34 @@ async function loadAllJobs(onProgress) {
   return [].concat.apply([], chunks);
 }
 
+/* 只知道少量 id 时（我的收藏），按 id 区间只取对应分片，不拉全库 */
+function chunkOfId(idx, id) {
+  const rs = (idx && idx.ranges) || [];
+  const s = String(id);
+  for (let i = 0; i < rs.length; i++) {
+    if (s >= rs[i][0] && s <= rs[i][1]) return i;
+  }
+  return -1;
+}
+
+async function loadJobsByIds(ids) {
+  ids = (ids || []).filter(Boolean);
+  if (!ids.length) return [];
+  const idx = await fetchJSON('data/jobs/index.json', null);
+  if (!idx) return [];
+  const need = new Set();
+  ids.forEach(id => {
+    const k = chunkOfId(idx, id);
+    if (k >= 0) need.add(k);
+  });
+  const list = Array.from(need).sort((a, b) => a - b);
+  const parts = await Promise.all(list.map(i =>
+    fetchJSON('data/jobs/p' + ('0' + i).slice(-2) + '.json', [])));
+  const found = new Map();
+  parts.forEach(arr => (arr || []).forEach(j => found.set(j.id, j)));
+  return ids.map(id => found.get(id)).filter(Boolean);
+}
+
 /* 把自动采集线索转成与正式库一致的字段形状，并标记 isLead。
    不填造任何字段：缺失值一律写"待确认"/"未披露"。 */
 function normalizeLead(p) {
