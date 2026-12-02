@@ -89,7 +89,7 @@ markNav();
 [['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
 
 const PAGE = 30;
-let all = [], view = [], shown = PAGE, typeFilter = '', srcFilter = '';
+let all = [], view = [], shown = PAGE, typeFilter = '', srcFilter = '', sinceDays = 0;
 
 function fillSelect(id, list, label) {
   const el = $('#' + id);
@@ -109,6 +109,10 @@ function buildFilters() {
 
 function match(j) {
   if (srcFilter && j.src !== srcFilter) return false;
+  if (sinceDays) {
+    const t = new Date(j.foundAt || 0).getTime();
+    if (!(isFinite(t) && Date.now() - t <= sinceDays * 86400000)) return false;
+  }
   const q = ($('#q').value || '').trim().toLowerCase();
   if (q) {
     const hay = [j.title, j.org, j.major, j.province, j.city, j.src, j.employment].join(' ').toLowerCase();
@@ -160,24 +164,41 @@ function render() {
   $('#moreWrap').style.display = view.length > shown ? 'block' : 'none';
 }
 
+function noticeBar(html, onClear) {
+  const tip = document.createElement('div');
+  tip.className = 'filters';
+  tip.style.cssText = 'padding:10px 14px;display:flex;align-items:center;gap:12px;font-size:14px';
+  tip.innerHTML = html + '<button type="button" data-clear style="margin-left:auto;padding:5px 13px">清除</button>';
+  $('#tabs').closest('.filters').before(tip);
+  tip.querySelector('[data-clear]').addEventListener('click', () => {
+    tip.remove();
+    onClear();
+    shown = PAGE;
+    render();
+  });
+}
+
 function applyParam() {
   const p = new URLSearchParams(location.search);
   if (p.get('q')) $('#q').value = p.get('q');
   if (p.get('src')) {
     srcFilter = p.get('src');
-    const tip = document.createElement('div');
-    tip.className = 'filters';
-    tip.style.cssText = 'padding:10px 14px;display:flex;align-items:center;gap:12px;font-size:14px';
-    tip.innerHTML = '正在查看来源 <b>' + esc(srcFilter) + '</b> 的岗位' +
-      '<button type="button" id="srcClear" style="margin-left:auto;padding:5px 13px">清除来源筛选</button>';
-    $('#tabs').closest('.filters').before(tip);
-    tip.querySelector('#srcClear').addEventListener('click', () => {
-      srcFilter = ''; tip.remove(); shown = PAGE; render();
-    });
+    noticeBar('正在查看来源 <b>' + esc(srcFilter) + '</b> 的岗位', () => { srcFilter = ''; });
   }
   if (p.get('type')) {
     typeFilter = p.get('type');
     $$('#tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === typeFilter)));
+  }
+  if (p.get('date')) {
+    const v = p.get('date');
+    if (['soon', 'expired', 'unknown'].indexOf(v) > -1) $('#date').value = v;
+  }
+  if (p.get('since')) {
+    sinceDays = parseInt(p.get('since'), 10) || 0;
+    if (sinceDays > 0) {
+      $('#sort').value = 'lead';
+      noticeBar('正在查看<b>近 ' + sinceDays + ' 天</b>自动采集新增的线索', () => { sinceDays = 0; });
+    }
   }
 }
 
@@ -194,7 +215,8 @@ $('#tabs').addEventListener('click', e => {
 $('#sort').addEventListener('change', render);
 $('#reset').addEventListener('click', () => {
   ['q','province','degree','category','verification','date','progress'].forEach(id => { $('#' + id).value = ''; });
-  typeFilter = ''; shown = PAGE;
+  $$('.filters [data-clear]').forEach(b => b.closest('.filters').remove());
+  typeFilter = ''; srcFilter = ''; sinceDays = 0; shown = PAGE;
   $$('#tabs button').forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)));
   render();
 });
