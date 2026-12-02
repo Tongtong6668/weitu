@@ -39,7 +39,7 @@
 
   <section class="stats" aria-label="数据概览">
     <div class="stat"><div class="ic" id="ic1"></div><strong id="stTotal">—</strong><span>有效岗位</span></div>
-    <div class="stat"><div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>今日新增</span></div>
+    <div class="stat"><div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>近 7 天新增</span></div>
     <div class="stat"><div class="ic" id="ic3"></div><strong id="stSoon">—</strong><span>即将截止</span></div>
     <div class="stat"><div class="ic" id="ic4"></div><strong id="stSrc">—</strong><span>信息来源</span></div>
   </section>
@@ -56,7 +56,10 @@
     </div>
     <div class="cards" id="latest"><div class="empty">正在载入岗位库…</div></div>
     <div class="loadmore"><a href="jobs.html"><button type="button">浏览全部岗位</button></a></div>
-    <p class="notice" id="updateNote">正在读取更新记录…</p>
+    <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap">
+      <p class="notice" id="updateNote" style="flex:1;min-width:240px">正在读取更新记录…</p>
+      <button type="button" id="reloadBtn" style="font-size:13px;padding:6px 13px;margin-top:14px">⟳ 刷新数据</button>
+    </div>
   </section>
 
   <section class="sect" id="submit">
@@ -144,7 +147,7 @@ $('#searchForm').addEventListener('submit',e=>{
   location.href='jobs.html'+(q?('?q='+encodeURIComponent(q)):'');
 });
 
-(async()=>{
+async function paint(){
   try{
     const D=await loadData();
     const all=D.jobs;
@@ -153,13 +156,15 @@ $('#searchForm').addEventListener('submit',e=>{
     $('#stSoon').textContent=all.filter(j=>{const d=daysLeft(j.deadline);return d!==null&&d>=0&&d<=7}).length;
     $('#stSrc').textContent=D.sources.length;
 
-    const now=new Date();
-    const today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
-    const newToday=D.leads.filter(l=>(l.foundAt||'').slice(0,10)===today).length;
-    $('#stNew').textContent=newToday;
+    // 近 7 天新增：自动采集在最近 7 天内发现的线索数
+    const weekAgo=Date.now()-7*86400000;
+    $('#stNew').textContent=D.leads.filter(l=>{
+      const t=new Date(l.foundAt||0).getTime();
+      return isFinite(t)&&t>=weekAgo;
+    }).length;
 
-    const picked=all.slice().sort((a,b)=>{
-      const da=daysLeft(a.deadline),db=daysLeft(b.deadline);
+    const picked=all.slice().sort((x,y)=>{
+      const da=daysLeft(x.deadline),db=daysLeft(y.deadline);
       if(da!==null&&db!==null) return da-db;
       if(da!==null) return -1;
       if(db!==null) return 1;
@@ -179,7 +184,16 @@ $('#searchForm').addEventListener('submit',e=>{
     $('#latest').innerHTML='<div class="empty">岗位库读取失败：'+esc(e.message)+'。请通过 http(s) 网址访问本站。</div>';
     $('#updateNote').textContent='岗位库加载失败，暂无法显示更新记录。';
   }
-})();
+}
+paint();
+
+$('#reloadBtn').addEventListener('click',async()=>{
+  const btn=$('#reloadBtn');
+  btn.disabled=true; const old=btn.textContent; btn.textContent='刷新中…';
+  try{ await loadData(true); await paint(); toast('已读取云端最新数据'); }
+  catch(err){ toast('刷新失败：'+err.message); }
+  finally{ btn.disabled=false; btn.textContent=old; }
+});
 
 function draftText(f){
   const g=n=>(f.querySelector('[name="'+n+'"]').value||'').trim();
