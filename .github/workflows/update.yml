@@ -46,11 +46,17 @@ jobs:
         run: |
           python scripts/collect2.py
 
+      - name: 重建首页轻量数据
+        # 首页读 data/home.json（约 6 KB），岗位大厅读 data/jobs/ 分片，
+        # 采集后必须重建，否则页面看不到新线索
+        run: |
+          python scripts/build_home.py
+
       - name: 提交更新结果
         run: |
           git config user.name "weitu-bot"
           git config user.email "weitu-bot@users.noreply.github.com"
-          git add data/pending.json data/refresh.json data/collect-log.jsonl
+          git add data/pending.json data/refresh.json data/collect-log.jsonl data/home.json data/sources.json data/jobs
           if git diff --staged --quiet; then
             echo "本次无新增线索，不产生提交"
           else
