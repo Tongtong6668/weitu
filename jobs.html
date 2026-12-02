@@ -98,11 +98,18 @@ function fillSelect(id, list, label) {
 }
 const uniq = key => Array.from(new Set(all.map(j => j[key]).filter(Boolean))).sort();
 
-function buildFilters() {
-  fillSelect('province', uniq('province'), '全部省份');
-  fillSelect('degree', Array.from(new Set(all.flatMap(j => Array.isArray(j.degree) ? j.degree : []))).sort(), '全部学历');
-  fillSelect('category', uniq('category'), '全部类型');
-  fillSelect('verification', uniq('verification'), '全部状态');
+function buildFilters(facets) {
+  if (facets) {
+    fillSelect('province', facets.provinces || [], '全部省份');
+    fillSelect('degree', facets.degrees || [], '全部学历');
+    fillSelect('category', facets.categories || [], '全部类型');
+    fillSelect('verification', facets.verifications || [], '全部状态');
+  } else {
+    fillSelect('province', uniq('province'), '全部省份');
+    fillSelect('degree', Array.from(new Set(all.flatMap(j => Array.isArray(j.degree) ? j.degree : []))).sort(), '全部学历');
+    fillSelect('category', uniq('category'), '全部类型');
+    fillSelect('verification', uniq('verification'), '全部状态');
+  }
   $('#progress').innerHTML = '<option value="">全部进度</option>' +
     STAGES.map(s => '<option>' + s + '</option>').join('');
 }
@@ -226,16 +233,33 @@ document.addEventListener('weitu:saved', () => { if (typeFilter === '收藏') re
 
 (async () => {
   try {
-    const D = await loadData();
-    all = D.jobs;
-    const r = D.refresh || {};
-    $('#libNote').innerHTML = '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录 · 采集于 ' +
-      esc(fmtTime(r.updated_at)) + '（' + esc(ageText(r.updated_at)) + '）';
-    buildFilters();
+    // 先拿分片索引（约 0.7 KB，含筛选选项），首片到位即可显示岗位
+    const idx = await fetchJSON('data/jobs/index.json', null);
+    if (!idx) throw new Error('分片索引读取失败');
+    const r = await fetchJSON('data/refresh.json', null) || {};
+    const stamp = r.updated_at
+      ? ' · 采集于 ' + esc(fmtTime(r.updated_at)) + '（' + esc(ageText(r.updated_at)) + '）'
+      : '';
+
+    buildFilters(idx.facets);
     applyParam();
-    render();
+
+    let first = true;
+    $('#results').innerHTML = '<div class="empty">正在载入岗位库…</div>';
+    await loadJobsStream((recs, loaded, total) => {
+      all = all.concat(recs);
+      if (first) { first = false; }
+      const done = loaded >= total;
+      $('#libNote').innerHTML = done
+        ? '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录' + stamp
+        : '已载入 ' + all.length.toLocaleString('zh-CN') + ' / ' +
+          (idx.total || 0).toLocaleString('zh-CN') + ' 条（' + loaded + '/' + total + ' 片）' + stamp;
+      shown = PAGE;
+      render();
+    }, idx);
   } catch (e) {
     $('#results').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
+    $('#libNote').textContent = '载入失败';
   }
 })();
 </script>
