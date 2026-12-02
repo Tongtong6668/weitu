@@ -1,0 +1,92 @@
+name: 卫途 · 岗位信息更新
+
+# 触发方式：
+# 1) 定时：每天北京时间 09:00（UTC 01:00）
+# 2) 手动：仓库 Actions 页点 Run workflow
+# 3) 页面按钮：新建标题以 [更新岗位] 开头的 Issue，自动触发并在完成后关闭
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "触发原因（可留空）"
+        required: false
+        default: "手动触发"
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: weitu-collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    # Issue 触发时只认标题前缀，避免任意 issue 都跑任务
+    if: github.event_name != 'issues' || contains(github.event.issue.title, '[更新岗位]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行增量采集
+        env:
+          WEITU_TRIGGER: ${{ github.event_name }}
+        run: |
+          python scripts/collect2.py
+
+      - name: 提交更新结果
+        run: |
+          git config user.name "weitu-bot"
+          git config user.email "weitu-bot@users.noreply.github.com"
+          git add data/pending.json data/refresh.json data/collect-log.jsonl
+          if git diff --staged --quiet; then
+            echo "本次无新增线索，不产生提交"
+          else
+            git commit -m "chore: 自动更新岗位线索 $(TZ=Asia/Shanghai date +%Y-%m-%d\ %H:%M)"
+            git push
+          fi
+
+      - name: 回路 Issue 并关闭
+        if: github.event_name == 'issues'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let r = {};
+            try { r = JSON.parse(fs.readFileSync('data/refresh.json', 'utf8')); } catch (e) {}
+            const body = [
+              `采集已执行：${r.updated_at || '—'}`,
+              ``,
+              `- 来源成功：${r.sources_ok ?? '—'} / ${r.sources_total ?? '—'}`,
+              `- 本次发现：${r.found ?? '—'} 条`,
+              `- 新增待核验线索：${r.added ?? '—'} 条`,
+              `- 待核验累计：${r.pending_total ?? '—'} 条`,
+              ``,
+              `采集结果全部进入「待人工核验」队列，不会自动标记为已核验，也不会写入正式岗位库。`,
+              ``,
+              `网站：https://tongtong6668.github.io/weitu/`,
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              state: 'closed',
+            });
