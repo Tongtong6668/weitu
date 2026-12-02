@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>我的 · 卫途 WEITU</title>
+<meta name="description" content="我的收藏与投递进度管理。记录仅保存在本机浏览器，不上传服务器。">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><span class="mark">✳</span><span>卫途<small>PUBLIC HEALTH CAREERS</small></span></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a>
+      <a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px">我的求职记录</h2>
+    <span class="more">数据仅存于本机浏览器</span>
+  </div>
+
+  <div class="mecards">
+    <div class="mecard"><strong id="nSaved">0</strong><span>已收藏</span></div>
+    <div class="mecard"><strong id="nTodo">0</strong><span>待投递</span></div>
+    <div class="mecard"><strong id="nSent">0</strong><span>已投递</span></div>
+    <div class="mecard"><strong id="nInterview">0</strong><span>面试中</span></div>
+  </div>
+
+  <div class="filters" style="padding:12px">
+    <div class="tabs" id="ptabs">
+      <button data-p="" aria-pressed="true">全部收藏</button>
+      <button data-p="未投递" aria-pressed="false">未投递</button>
+      <button data-p="待投递" aria-pressed="false">待投递</button>
+      <button data-p="已投递" aria-pressed="false">已投递</button>
+      <button data-p="面试中" aria-pressed="false">面试中</button>
+      <button data-p="已结束" aria-pressed="false">已结束</button>
+    </div>
+  </div>
+
+  <div id="list" class="rowlist"></div>
+
+  <section class="sect">
+    <div class="secthead"><h2>个人记录备份</h2></div>
+    <div class="panel">
+      <p class="hint">备份内容只有「收藏了哪些岗位 + 各自的投递进度」，不包含岗位详情，也不包含整库数据。换设备时可导入还原。</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button id="backup" type="button">备份我的记录</button>
+        <button id="restore" type="button">导入备份</button>
+        <input type="file" id="file" accept="application/json,.json" style="display:none">
+      </div>
+      <p class="notice" id="meMsg"></p>
+    </div>
+  </section>
+
+  <p class="notice">
+    收藏与投递进度保存在本浏览器 localStorage。清理浏览器数据、换设备或使用无痕模式会丢失，重要进度请及时备份。
+  </p>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。反馈：<a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
+
+let JOBS = [], pFilter = '';
+
+function stats() {
+  const ids = saved();
+  const m = progressMap();
+  let todo = 0, sent = 0, itv = 0;
+  ids.forEach(id => {
+    const p = m[id] || '未投递';
+    if (p === '待投递') todo++;
+    else if (p === '已投递') sent++;
+    else if (p === '面试中') itv++;
+  });
+  $('#nSaved').textContent = ids.length;
+  $('#nTodo').textContent = todo;
+  $('#nSent').textContent = sent;
+  $('#nInterview').textContent = itv;
+}
+
+function render() {
+  stats();
+  const ids = saved();
+  const found = ids.map(id => JOBS.find(j => j.id === id)).filter(Boolean);
+  const list = pFilter ? found.filter(j => progressOf(j.id) === pFilter) : found;
+
+  if (!list.length) {
+    $('#list').innerHTML = '<div class="empty">' +
+      (pFilter ? '这个进度下还没有岗位。' :
+        '还没有收藏任何岗位。去 <a href="jobs.html">岗位大厅</a> 点卡片右上角的星标即可收藏。') + '</div>';
+    return;
+  }
+  $('#list').innerHTML = list.map(j => {
+    const d = daysLeft(j.deadline);
+    const dl = j.deadline
+      ? (d !== null && d >= 0 && d <= 7 ? '<b style="color:#b4451f">剩 ' + d + ' 天</b> · ' : '') + '截止 ' + esc(j.deadline)
+      : '截止日期以原公告为准';
+    return '<div class="rowitem">' +
+      '<div style="min-width:0"><div class="t">' + esc(j.title) + '</div>' +
+      '<div class="s">' + esc([j.org, j.city || j.province].filter(Boolean).join(' · ')) + ' · ' + dl + '</div></div>' +
+      '<div class="r">' +
+      '<select data-prog="' + esc(j.id) + '" aria-label="投递进度">' +
+      STAGES.map(s => '<option' + (progressOf(j.id) === s ? ' selected' : '') + '>' + s + '</option>').join('') +
+      '</select>' +
+      (j.url ? '<a href="' + esc(j.url) + '" target="_blank" rel="noopener noreferrer"><button type="button">原文</button></a>' : '') +
+      '<button type="button" data-unsave="' + esc(j.id) + '">移除</button>' +
+      '</div></div>';
+  }).join('');
+}
+
+$('#list').addEventListener('change', e => {
+  const s = e.target.closest('[data-prog]');
+  if (!s) return;
+  setProgress(s.dataset.prog, s.value);
+  stats();
+});
+$('#list').addEventListener('click', e => {
+  const b = e.target.closest('[data-unsave]');
+  if (!b) return;
+  toggleSave(b.dataset.unsave);
+  render();
+});
+$('#ptabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]');
+  if (!b) return;
+  pFilter = b.dataset.p;
+  Array.from(document.querySelectorAll('#ptabs button')).forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+document.addEventListener('weitu:saved', render);
+
+$('#backup').addEventListener('click', () => {
+  const payload = { type: 'weitu-personal', version: 2, exportedAt: new Date().toISOString(), saved: saved(), progress: progressMap() };
+  const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '卫途-我的记录-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  $('#meMsg').textContent = '已备份 ' + saved().length + ' 条收藏与对应进度。';
+});
+$('#restore').addEventListener('click', () => $('#file').click());
+$('#file').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const d = JSON.parse(rd.result);
+      if (d.type !== 'weitu-personal') throw new Error('不是卫途个人记录备份');
+      const cur = saved(), add = (d.saved || []).filter(id => cur.indexOf(id) < 0);
+      store.set(SAVE_KEY, cur.concat(add));
+      const m = progressMap();
+      Object.assign(m, d.progress || {});
+      store.set(PROG_KEY, m);
+      render();
+      $('#meMsg').textContent = '已导入备份：新增 ' + add.length + ' 条收藏。';
+      toast('导入完成');
+    } catch (err) {
+      $('#meMsg').textContent = '导入失败：' + err.message;
+    }
+  };
+  rd.readAsText(f);
+  e.target.value = '';
+});
+
+(async () => {
+  try {
+    const D = await loadData();
+    JOBS = D.jobs;
+    render();
+  } catch (e) {
+    $('#list').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>
