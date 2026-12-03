@@ -234,6 +234,17 @@ footer a{color:#7b8f8a}
 .unone{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:7px 9px}
 .ufoot{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);border-top:1px solid #eef4f1;padding-top:8px;margin-top:auto}
 .stat .sub{display:block;font-size:11px;color:#9aa9a4;margin-top:1px}
+.statnote{font-size:11.5px;color:var(--muted);line-height:1.7;margin-top:10px;padding:8px 12px;background:#eef4f0;border-radius:8px}
+.advancedbar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:12.5px;color:var(--muted)}
+.advancedbar .chk{display:flex;align-items:center;gap:5px;cursor:pointer}
+.advancedbar .matchenote{margin-left:auto;color:#9aa9a4;font-size:11.5px}
+.job .matchvia{display:inline-block;font-size:11px;color:var(--green);background:#eaf4ef;border-radius:5px;padding:1px 6px;margin-left:6px}
+.ucard-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ucard-actions .btn-detail,.ucard-actions .btn-fav{font-size:12.5px;padding:6px 11px;border-radius:7px;text-decoration:none}
+.ucard-actions .btn-detail{background:var(--green);color:#fff;border-color:var(--green)}
+.ucard-actions .btn-fav{background:#fff;color:var(--ink)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button{font-size:12.5px;padding:6px 11px}
 @media (max-width:640px){.ugrid{grid-template-columns:1fr}.provbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
   .provbar button{flex:none}}
 .medbanner{display:flex;align-items:center;gap:14px;justify-content:space-between;background:#fff;border:1px solid var(--line);
