@@ -87,14 +87,21 @@ def main():
         d["hr"] += 1 if (r["hr"] or r["rz"]) else 0
         d["full"] += 1 if r["sd"] == 3 else 0
     types, levels = {}, {}
+    type_schools = {}
     for r in out:
-        for c in r["c"]: types[c["t"]] = types.get(c["t"], 0) + 1
+        seen_t = set()
+        for c in r["c"]:
+            types[c["t"]] = types.get(c["t"], 0) + 1   # 学院条目数
+            seen_t.add(c["t"])
+        for t in seen_t:
+            type_schools[t] = type_schools.get(t, 0) + 1  # 含该类型的院校数（筛选口径）
         levels[r["lv"]] = levels.get(r["lv"], 0) + 1
     idx = {
         "updated": time.strftime("%Y-%m-%dT%H:%M:%S+08:00"),
         "total": len(out),
         "provinces": dict(sorted(prov.items(), key=lambda kv: -kv[1]["n"])),
         "types": dict(sorted(types.items(), key=lambda kv: -kv[1])),
+        "typeSchools": dict(sorted(type_schools.items(), key=lambda kv: -kv[1])),
         "levels": levels,
         "site": sum(1 for r in out if r["site"]),
         "college": sum(len(r["c"]) for r in out),
