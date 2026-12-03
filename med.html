@@ -104,7 +104,7 @@ function card(r) {
     '<div class="ufoot"><span>' + (r.n ? '待核验公告 ' + r.n + ' 条' : '暂无收录公告') + '</span>' +
     '<span>' + (r.chk ? '核验 ' + esc(r.chk) : '') + '</span></div>' +
     '<div class="ucard-actions">' +
-    '<a class="btn-detail" href="school.html?u=' + encodeURIComponent(r.u) + '">查看本校招聘公告 ›</a>' +
+    '<a class="btn-detail" href="school.html?i=' + r._idx + '">查看本校招聘公告 ›</a>' +
     '<a class="btn-fav" href="jobs.html?q=' + encodeURIComponent(r.u) + '">本校岗位</a>' +
     '</div>' +
     '</article>';
@@ -170,6 +170,7 @@ $('#more').addEventListener('click', () => { shown += PAGE; render(); });
       fetchJSON('data/med/univ.json', [])
     ]);
     IDX = idx || {}; UNIV = Array.isArray(list) ? list : [];
+    UNIV.forEach((r, i) => { r._idx = i; });  // 院校详情页用索引定位，避免中文URL编码问题
     $('#upd').textContent = '最近更新 ' + fmtTime(IDX.updated);
 
     const provs = Object.keys(IDX.provinces || {});
