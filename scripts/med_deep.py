@@ -275,9 +275,14 @@ def main():
     # 用 deepChecked 判断已解析公告（notice_id 会对应多条岗位，不能用岗位表反推）
     nd_old = nd.get("items", [])
     done = {x.get("id") for x in nd_old if x.get("deepChecked")}
-    todo = [x for x in items if x.get("id") not in done and x.get("status") == "待核验"]
+    refresh_mode = "--refresh" in sys.argv
+    if refresh_mode:
+        # 全量刷新模式：所有已解析过的公告也重读正文/附件，刷新发布日期与截止日期
+        todo = [x for x in items if x.get("id") in done]
+    else:
+        todo = [x for x in items if x.get("id") not in done and x.get("status") == "待核验"]
     if limit: todo = todo[:limit]
-    print("待深度解析 %d 条 / 全部 %d 条" % (len(todo), len(items)))
+    print("待深度解析 %d 条 / 全部 %d 条 / 模式=%s" % (len(todo), len(items), "全量刷新" if refresh_mode else "增量新解析"))
     today = now().strftime("%Y-%m-%d")
     jobs = list(old.get("items", []))
     added = 0
@@ -287,15 +292,29 @@ def main():
         js, st, why, methods, errs = parse_notice(it, today)
         status_map[it.get("id")] = {"status": st, "reason": why, "methods": methods, "errors": errs}
         if js:
-            jobs.extend(js); added += len(js)
+            # 刷新模式按公告级 id 覆盖旧岗位，避免重复堆积；增量模式直接追加
+            if refresh_mode:
+                ids = {j.get("id") for j in js}
+                jobs = [x for x in jobs if x.get("notice_id") != it.get("id")]
+                jobs.extend(js); added += len(js)
+            else:
+                jobs.extend(js); added += len(js)
         if i % 20 == 0 or i == len(todo):
             print("  已处理 %d/%d，新增岗位 %d，用时 %.0fs" % (i, len(todo), added, time.time() - t0))
         log_line({"at": now().isoformat(), "notice_id": it.get("id"), "status": st,
                   "reason": why, "methods": methods, "errors": errs[:3], "jobs": len(js or [])})
-    # 重判状态（包括已解析过的）：过期岗位改状态，但不删历史
+    # 每次更新对所有岗位重判状态（双向）：有明确日期则按今天重新判在招/已截止；
+    # 无明确日期保持待核验。不删历史岗位，只更新状态与重判时间。
+    rejudged = 0
     for j in jobs:
-        if j.get("deadline") and j["deadline"] < today and j.get("status") == "在招":
-            j["status"] = "已截止"; j["statusUpdated"] = today
+        dl = j.get("deadlineVerified") or j.get("deadline")
+        if not dl:
+            continue
+        new_status = "在招" if dl >= today else "已截止"
+        if j.get("status") != new_status:
+            rejudged += 1
+        j["status"] = new_status
+        j["statusUpdated"] = today
     # 公告级状态回写
     for it in items:
         if it.get("id") in status_map:
@@ -303,6 +322,7 @@ def main():
             it["deepChecked"] = today
     json.dump(nd, open(NOTICES, "w", encoding="utf-8"), ensure_ascii=False)
     meta = {"updated": now().isoformat(), "total": len(jobs), "added": added,
+            "rejudged": rejudged, "mode": "refresh" if refresh_mode else "incremental",
             "parsedNotices": len(done) + len(todo),
             "open": sum(1 for j in jobs if j.get("status") == "在招"),
             "closed": sum(1 for j in jobs if j.get("status") == "已截止"),
