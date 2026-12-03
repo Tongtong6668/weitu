@@ -1,0 +1,77 @@
+{
+ "generated": "2026-12-03T17:20:04+0800",
+ "source": "研招网院校库 yz.chsi.com.cn/sch/",
+ "provinces": [
+  "广西",
+  "海南",
+  "贵州",
+  "西藏",
+  "甘肃",
+  "青海",
+  "宁夏",
+  "新疆",
+  "内蒙古",
+  "湖南",
+  "云南"
+ ],
+ "verified": [],
+ "failed": [
+  {
+   "university": "中国疾病预防控制中心",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367796.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "中国中医科学院",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367792.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "中日友好临床医学研究所",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367816.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "国家老年医学中心",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367847.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "解放军医学院",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367823.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "山西省中医药研究院",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-367988.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "黑龙江省中医药科学院",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-368088.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  },
+  {
+   "university": "湖南省中医药研究院",
+   "detailUrl": "https://yz.chsi.com.cn/sch/schoolInfo--schId-368382.dhtml",
+   "site": "",
+   "checked": "2026-12-03",
+   "fail": "详情页未找到官网链接"
+  }
+ ],
+ "_note": "本期真实检出：研招网院校库 936 所，医学相关且不在现有 363 名单中的 8 所，均为研究院/中心类（详情页无官网链接），官网核验成功 0 所。结论：不能用 31 省覆盖冒充全国院校全部覆盖；补齐需以教育部全国高校名单+医学专业开设名单为基准，该基准尚未接入，本期未完成补齐。"
+}
