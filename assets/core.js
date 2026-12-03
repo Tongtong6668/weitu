@@ -309,6 +309,8 @@ function jobCard(j) {
     '<span>' + esc(j.employment === '待确认' ? '用工性质待确认' : (j.employment || '').slice(0, 20)) + '</span>' +
     '<span class="' + vClass + '">' + esc(j.verification || '未核验') + '</span>' +
     (j.isLead ? '<span>自动采集线索</span>' : '') +
+    (j._matchVia && $('#majorNote') && $('#majorNote').checked
+      ? '<span class="matchvia" title="专业匹配不代表招聘方最终审核结论">' + esc(j._matchVia) + '</span>' : '') +
     '</div>' +
     '<div class="foot">' + dl +
     (j.url ? '<a class="go" href="' + esc(j.url) + '" target="_blank" rel="noopener noreferrer">查看原公告 ↗</a>'
