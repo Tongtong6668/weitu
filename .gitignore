@@ -1,4 +1,4 @@
-# 采集脚本与报告放在 ops 分支，不随站点发布
+# 本地工具目录，不随站点发布
 /scripts/
 /reports/
 /sync_data.py
