@@ -64,7 +64,10 @@
 markNav();
 [['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
 
-const name = new URLSearchParams(location.search).get('u') || '';
+const qs = new URLSearchParams(location.search);
+let name = qs.get('u') || '';
+// 优先用 univ.json 数组索引（避免中文 URL 参数在某些浏览器被按 GBK 解码成乱码）
+const uidx = qs.get('i');
 const PAGE = 30;
 let notices = [], view = [], shown = PAGE, statusF = 'all';
 const FAV_KEY = 'weitu-fav-schools';
@@ -133,7 +136,10 @@ $('#nMore').addEventListener('click', () => { shown += PAGE; render(); });
   // 先只取轻量院校库（~104 KB），让院校信息立刻显示
   try {
     const u = await fetchJSON('data/med/univ.json', []);
-    const r = (u || []).find(x => x.u === name);
+    let r = null;
+    if (uidx !== null && u[Number(uidx)]) r = u[Number(uidx)];
+    else r = (u || []).find(x => x.u === name);
+    if (r) name = r.u;
     window.U = r;
     paintPanel(r);
   } catch(e) {
