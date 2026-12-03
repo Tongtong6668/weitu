@@ -133,11 +133,29 @@ def main():
         for items, fails in ex.map(work, target):
             new_items.extend(items); all_fails.extend(fails)
 
-    added = 0
+    added = 0; refreshed = 0; changed = 0
     for it in new_items:
         u = it["url"]
         if u in known:
-            known[u]["lastSeen"] = it["checked"]; continue
+            old = known[u]
+            # 每次更新对所有公告重算发布日期/截止日期/状态，不只更新 lastSeen
+            old["lastSeen"] = it["checked"]
+            old["checked"] = it["checked"]
+            new_title = it.get("title") or old.get("title", "")
+            old["title"] = new_title
+            st, dl = classify(new_title, "", today)
+            new_date = pub_date(new_title, u)
+            if (old.get("deadline") or "") != dl or (old.get("date") or "") != new_date \
+               or (old.get("status") or "") != st:
+                changed += 1
+                old["dateUpdated"] = it["checked"]
+            old["date"] = new_date or old.get("date", "")
+            old["deadline"] = dl or old.get("deadline", "")  # 本轮未提取到时保留正文核验过的旧值
+            # 已有明确正文核验截止日的，过期状态按该日期重判，不被标题分类覆盖
+            vdl = old.get("deadlineVerified") or old.get("deadline")
+            old["status"] = ("已截止" if vdl < today else "在招") if vdl else st
+            refreshed += 1
+            continue
         st, dl = classify(it["title"], "", today)
         it["status"] = st; it["deadline"] = dl
         it["date"] = pub_date(it["title"], u)
@@ -154,6 +172,8 @@ def main():
         "sources_failed": len(all_fails),
         "found": len(new_items),
         "added": added,
+        "refreshed": refreshed,      # 本轮重算日期/状态的既有公告数
+        "dateChanged": changed,      # 本轮日期或状态发生变化的公告数
         "total": len(items),
         "open": sum(1 for x in items if x.get("status") == "在招"),
         "unknown": sum(1 for x in items if x.get("status") == "待核验"),
@@ -163,7 +183,7 @@ def main():
         "dated": sum(1 for x in items if x.get("date")),
     }
     json.dump({"meta": meta, "items": items[:6000]}, open(OUT, "w", encoding="utf-8"), ensure_ascii=False)
-    log_line({"at": meta["updated"], **{k: meta[k] for k in ("schools_scanned", "sources_failed", "found", "added", "total")},
+    log_line({"at": meta["updated"], **{k: meta[k] for k in ("schools_scanned", "sources_failed", "found", "added", "refreshed", "dateChanged", "total")},
               "fails": all_fails[:40]})
     print(json.dumps(meta, ensure_ascii=False))
     print("用时 %.0fs" % (time.time() - t0))
