@@ -50,14 +50,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      # 站点仓只留页面与数据，采集脚本和报告在 ops 分支，运行时取回工作区
-      - name: 取回采集脚本
+      # 站点仓只留页面与数据；采集脚本在私有仓 weitu-ops，运行时用令牌取回工作区
+      - name: 取回采集脚本（私有运维仓）
+        env:
+          OPS_TOKEN: ${{ secrets.WEITU_TOKEN }}
         run: |
-          git fetch --depth=1 origin ops:refs/remotes/origin/ops
-          git checkout origin/ops -- scripts reports
-          git reset -q HEAD scripts reports   # 只留在工作区，不进入本次提交
-          test -f scripts/build_home.py || { echo "::error::ops 分支未取到脚本，中止"; exit 1; }
-          ls scripts | head -20
+          if [ -z "$OPS_TOKEN" ]; then echo "::error::缺少 WEITU_TOKEN，无法取回采集脚本"; exit 1; fi
+          git clone --depth=1 --quiet "https://x-access-token:${OPS_TOKEN}@github.com/Tongtong6668/weitu-ops.git" /tmp/weitu-ops
+          cp -r /tmp/weitu-ops/scripts ./scripts
+          test -f scripts/build_home.py || { echo "::error::未取到采集脚本，中止"; exit 1; }
+          echo "脚本数：$(ls scripts/*.py | wc -l)"
 
       - name: 拒绝未授权 Issue 触发
         if: >-
@@ -175,6 +177,29 @@ jobs:
             git commit -m "chore: 自动更新 $(date '+%Y-%m-%d %H:%M')"
             git pull --rebase --autostash origin main || true
             git push
+          fi
+
+      - name: 回写核验报告到运维仓
+        continue-on-error: true
+        env:
+          OPS_TOKEN: ${{ secrets.WEITU_TOKEN }}
+        run: |
+          if [ ! -d reports ]; then echo "本次未生成报告，跳过"; exit 0; fi
+          cd /tmp
+          rm -rf ops-push
+          git clone --depth=1 --quiet "https://x-access-token:${OPS_TOKEN}@github.com/Tongtong6668/weitu-ops.git" ops-push
+          mkdir -p ops-push/reports
+          cp -f "$GITHUB_WORKSPACE"/reports/* ops-push/reports/ 2>/dev/null || true
+          cd ops-push
+          git config user.name "weitu-bot"
+          git config user.email "weitu-bot@users.noreply.github.com"
+          git add -A reports
+          if git diff --staged --quiet; then
+            echo "报告无变化"
+          else
+            git commit -q -m "chore: 更新核验报告 $(date '+%Y-%m-%d %H:%M')"
+            git push -q
+            echo "报告已回写"
           fi
 
       - name: 回路 Issue 并关闭
