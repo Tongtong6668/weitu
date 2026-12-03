@@ -48,13 +48,12 @@
     <a class="stat" href="jobs.html"><span class="go">›</span>
       <div class="ic" id="ic1"></div><strong id="stTotal">—</strong><span>累计收录岗位</span></a>
     <a class="stat" href="jobs.html?verified=official"><span class="go">›</span>
-      <div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>官方核验在招</span></a>
-    <a class="stat" href="jobs.html?type=线索"><span class="go">›</span>
-      <div class="ic" id="ic3"></div><strong id="stSoon">—</strong><span>待核验线索</span></a>
+      <div class="ic" id="ic2"></div><strong id="stNew">—</strong><span>已核验</span></a>
+    <a class="stat" href="jobs.html?since=7"><span class="go">›</span>
+      <div class="ic" id="ic3"></div><strong id="stSoon">—</strong><span>近七天新增</span></a>
     <a class="stat" href="jobs.html?date=soon"><span class="go">›</span>
       <div class="ic" id="ic4"></div><strong id="stSrc">—</strong><span>即将截止</span></a>
   </section>
-  <p class="statnote" id="statNote">统计口径载入中…</p>
 
   <section class="sect">
     <div class="secthead"><h2>探索职业方向</h2></div>
@@ -197,13 +196,8 @@ async function paint(){
     const st=H.stats||{}, r=H.refresh||{};
     $('#stTotal').textContent=(st.cumulative||st.all||0).toLocaleString('zh-CN');
     $('#stNew').textContent=st.verified_open||0;
-    $('#stSoon').textContent=st.leads||0;
+    $('#stSoon').textContent=st.new7||0;
     $('#stSrc').textContent=st.soon||0;
-    $('#statNote').textContent='口径说明：累计收录 '+String(st.cumulative||0).toLocaleString('zh-CN')+
-      ' 条（含待核验，不等于有效在招）；官方核验在招 '+(st.verified_open||0)+
-      ' 条、待核验线索 '+(st.leads||0)+' 条、已截止 '+(st.closed||0)+
-      ' 条、长期招聘 '+(st.longterm||0)+' 条、截止时间未知 '+String(st.unknown_deadline||0).toLocaleString('zh-CN')+
-      ' 条（不计入在招）。';
 
     // 数据更新时间（采集时间以北京时间为准）
     $('#dataTime').textContent=r.updated_at
