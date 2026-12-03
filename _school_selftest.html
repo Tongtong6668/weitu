@@ -1,15 +1,20 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>INIT</title></head><body>
+<script>
+window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message+' @'+e.filename),true);
+</script>
 <iframe id="f" src="https://tongtong6668.github.io/weitu/school.html?u=%E9%BD%90%E9%BD%BF%E5%94%B4%E5%B0%94%E5%8C%BB%E5%AD%A6%E9%99%A2" style="width:1200px;height:900px"></iframe>
 <script>
-var errs=[];
 var d=document.getElementById('f');
 d.onload=function(){
-  var w=d.contentWindow;
-  w.onerror=function(m,s,l,c,e){errs.push(m+' @'+l);};
   setTimeout(function(){
     try{
-      document.title='RESULT:'+JSON.stringify({errs:errs,panel:w.document.getElementById('uPanel').textContent.slice(0,80),uLen:(w.U?1:0)});
+      var w=d.contentWindow,doc=w.document;
+      var out={panel:doc.getElementById('uPanel').textContent.slice(0,60),
+               hasMap:!!doc.getElementById('nList'),
+               nList:doc.getElementById('nList').textContent.slice(0,60),
+               ready:doc.readyState};
+      document.title='RESULT:'+JSON.stringify(out);
     }catch(e){document.title='ERR:'+e.message}
-  },4000);
+  },6000);
 };
 </script></body></html>
