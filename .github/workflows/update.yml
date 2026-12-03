@@ -77,6 +77,11 @@ jobs:
           python scripts/med_discover.py b || python scripts/med_discover.py b
           python scripts/med_discover.py c || python scripts/med_discover.py c
 
+      - name: 全量刷新所有已解析公告的发布日期与截止日期（仅每周一）
+        if: github.event.schedule == '0 19 * * 0'
+        run: |
+          python scripts/med_deep.py 0 --refresh || python scripts/med_deep.py 0 --refresh
+
       - name: 采集疾控与招聘平台线索（失败重试一次）
         run: |
           python scripts/collect2.py || python scripts/collect2.py
@@ -88,6 +93,10 @@ jobs:
       - name: 深度解析公告正文与附件（每日增量 60 条，约 3 天覆盖一轮）
         run: |
           python scripts/med_deep.py 60 || python scripts/med_deep.py 60
+
+      - name: 机器核验有截止日岗位（打开官网原文核对，分批 120 条/次）
+        run: |
+          python scripts/verify_jobs.py --limit 120 || python scripts/verify_jobs.py --limit 120
 
       - name: 重建前端数据
         run: |
@@ -168,8 +177,14 @@ jobs:
             let r = {}, m = {};
             try { r = JSON.parse(fs.readFileSync('data/refresh.json', 'utf8')); } catch (e) {}
             try { m = JSON.parse(fs.readFileSync('data/med/notices.json', 'utf8')).meta || {}; } catch (e) {}
+            let vr = {};
+            try { vr = JSON.parse(fs.readFileSync('data/verify-report.json', 'utf8')); } catch (e) {}
             const body = [
               `采集已执行：${r.updated_at || '—'}`,
+              ``,
+              `**机器核验（本站脚本实际打开官网原文核对）**`,
+              `- 本轮核验 ${vr.lastRunChecked ?? '—'} 条，通过 ${vr.verifiedRun ?? '—'} 条，正文明示截止日期 ${vr.deadlineConfirmedRun ?? '—'} 条`,
+              `- 累计核验通过 ${vr.totalVerified ?? '—'} 条；未通过的不计入首页"已核验"`,
               ``,
               `**疾控/平台线索**`,
               `- 来源成功：${r.sources_ok ?? '—'} / ${r.sources_total ?? '—'}`,
@@ -180,7 +195,7 @@ jobs:
               `- 新增公告：${m.added ?? '—'} 条，累计 ${m.total ?? '—'} 条`,
               `- 待核验公告 ${m.unknown ?? 0} / 公示及非岗位 ${m.nonjob ?? 0} / 已确认在招 ${m.open ?? 0}`,
               ``,
-              `待核验公告不等于实际在招岗位；采集结果全部进入待人工核验队列。`,
+              `说明："已核验"仅指本站脚本打开官网原文、命中岗位名且正文明示截止日期，非招聘方人工确认；未通过核验的进入待人工核验队列，不等于实际在招岗位。`,
               `网站：https://tongtong6668.github.io/weitu/`,
             ].join('\n');
             await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
