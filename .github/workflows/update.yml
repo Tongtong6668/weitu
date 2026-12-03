@@ -1,10 +1,10 @@
 name: 卫途 · 岗位与院校来源更新
 
-# 触发：
-# 1) 每天北京时间 08:30、17:30 各采集一次招聘公告
-# 2) 每周一北京时间 03:00 全量重核验院校入口（学院改名、站点迁移、链接失效）
+# 触发（时间均为北京时间 UTC+8）：
+# 1) 每天 08:30、17:30 各采集一次招聘公告
+# 2) 每周一 03:00 全量重核验院校入口
 # 3) 手动：Actions 页 Run workflow
-# 4) 页面按钮：新建标题以 [更新岗位] 开头的 Issue
+# 4) 页面按钮：新建标题以 [更新岗位] 开头的 Issue，仅仓库所有者/协作者可触发
 
 on:
   schedule:
@@ -30,9 +30,17 @@ concurrency:
 
 jobs:
   collect:
-    if: github.event_name != 'issues' || contains(github.event.issue.title, '[更新岗位]')
+    # Issue 触发必须同时满足：标题匹配 且 作者是仓库所有者或协作者（防恶意刷采集）
+    if: >-
+      github.event_name != 'issues' ||
+      (contains(github.event.issue.title, '[更新岗位]') &&
+       (github.event.issue.author_association == 'OWNER' ||
+        github.event.issue.author_association == 'MEMBER' ||
+        github.event.issue.author_association == 'COLLABORATOR'))
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      TZ: Asia/Shanghai
     steps:
       - name: 检出仓库
         uses: actions/checkout@v4
@@ -42,18 +50,44 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: 全量重核验院校入口（仅每周一）
+      - name: 拒绝未授权 Issue 触发
+        if: >-
+          github.event_name == 'issues' &&
+          !(github.event.issue.author_association == 'OWNER' ||
+            github.event.issue.author_association == 'MEMBER' ||
+            github.event.issue.author_association == 'COLLABORATOR')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: '采集任务仅允许仓库所有者或授权协作者通过 Issue 触发。本次未执行采集。'
+            });
+
+      - name: 记录本次运行
+        run: |
+          mkdir -p logs
+          echo "$(date '+%Y-%m-%d %H:%M:%S %z') | event=${{ github.event_name }} | trigger=${{ github.event.schedule || github.event.inputs.reason || 'issue' }} | sha=${GITHUB_SHA:0:12}" >> logs/collect-runs.log
+
+      - name: 全量重核验院校入口（仅每周一 03:00）
         if: github.event.schedule == '0 19 * * 0'
         run: |
-          python scripts/med_discover.py a
-          python scripts/med_discover.py b
-          python scripts/med_discover.py c
+          python scripts/med_discover.py a || python scripts/med_discover.py a
+          python scripts/med_discover.py b || python scripts/med_discover.py b
+          python scripts/med_discover.py c || python scripts/med_discover.py c
 
-      - name: 采集疾控与招聘平台线索
-        run: python scripts/collect2.py
+      - name: 采集疾控与招聘平台线索（失败重试一次）
+        run: |
+          python scripts/collect2.py || python scripts/collect2.py
 
-      - name: 采集院校招聘公告
-        run: python scripts/collect_med.py
+      - name: 采集院校招聘公告（失败重试一次）
+        run: |
+          python scripts/collect_med.py || python scripts/collect_med.py
+
+      - name: 深度解析公告正文与附件（每日增量 60 条，约 3 天覆盖一轮）
+        run: |
+          python scripts/med_deep.py 60 || python scripts/med_deep.py 60
 
       - name: 重建前端数据
         run: |
@@ -61,17 +95,66 @@ jobs:
           python scripts/med_build.py
           python scripts/med_report.py
 
+      - name: 数据完整性检查
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          base = "data"
+          required = ["home.json", "refresh.json", "sources.json",
+                      "jobs/index.json", "med/index.json", "med/univ.json", "med/notices.json"]
+          errs = []
+          for p in required:
+              fp = os.path.join(base, p)
+              if not os.path.isfile(fp) or os.path.getsize(fp) < 20:
+                  errs.append("缺失或过小: " + fp)
+                  continue
+              try:
+                  json.load(open(fp, encoding="utf-8"))
+              except Exception as e:
+                  errs.append("JSON 损坏: %s (%s)" % (fp, e))
+          idx = json.load(open(os.path.join(base, "jobs", "index.json"), encoding="utf-8"))
+          for i in range(idx.get("count", 0)):
+              fp = os.path.join(base, "jobs", "p%02d.json" % i)
+              if not os.path.isfile(fp) or os.path.getsize(fp) < 10:
+                  errs.append("分片缺失: " + fp)
+          h = json.load(open(os.path.join(base, "home.json"), encoding="utf-8"))
+          st = h.get("stats", {})
+          if not st.get("cumulative"):
+              errs.append("首页累计岗位为 0，疑似构建失败")
+          if st.get("unknown_deadline", 0) > st.get("cumulative", 0):
+              errs.append("截止未知数大于累计数，口径异常")
+          if errs:
+              print("完整性检查失败：")
+              for e in errs: print(" -", e)
+              sys.exit(1)
+          print("完整性检查通过：累计 %s / 官方核验在招 %s / 截止未知 %s" %
+                (st.get("cumulative"), st.get("verified_open"), st.get("unknown_deadline")))
+          PY
+
+      - name: 写入数据版本标记
+        run: |
+          python - <<'PY'
+          import json, datetime
+          now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+          v = now.strftime("%Y%m%dT%H%M%S%z")
+          p = "data/version.json"
+          json.dump({"version": v, "built_at": now.isoformat(),
+                     "event": "${{ github.event_name }}", "sha": "${GITHUB_SHA}"[:12]},
+                    open(p, "w", encoding="utf-8"), ensure_ascii=False)
+          print("version", v)
+          PY
+
       - name: 提交更新结果
         run: |
           git config user.name "weitu-bot"
           git config user.email "weitu-bot@users.noreply.github.com"
-          git add -A data reports
+          git add -A data reports logs
           # 抓取缓存不入库：体积大且含页面正文，只留在 runner 上
           git reset -q data/med/_cand.json data/med/_fetch.json 2>/dev/null || true
           if git diff --staged --quiet; then
             echo "本次无新增内容，不产生提交"
           else
-            git commit -m "chore: 自动更新 $(TZ=Asia/Shanghai date +%Y-%m-%d\ %H:%M)"
+            git commit -m "chore: 自动更新 $(date '+%Y-%m-%d %H:%M')"
             git pull --rebase --autostash origin main || true
             git push
           fi
@@ -95,9 +178,9 @@ jobs:
               `**医学高校公告**`,
               `- 扫描院校：${m.schools_scanned ?? '—'} 所，失败来源：${m.sources_failed ?? '—'}`,
               `- 新增公告：${m.added ?? '—'} 条，累计 ${m.total ?? '—'} 条`,
-              `- 在招 ${m.open ?? 0} / 待核验 ${m.unknown ?? 0} / 已截止 ${m.closed ?? 0}`,
+              `- 待核验公告 ${m.unknown ?? 0} / 公示及非岗位 ${m.nonjob ?? 0} / 已确认在招 ${m.open ?? 0}`,
               ``,
-              `采集结果全部进入待人工核验队列，不自动标记为已核验。`,
+              `待核验公告不等于实际在招岗位；采集结果全部进入待人工核验队列。`,
               `网站：https://tongtong6668.github.io/weitu/`,
             ].join('\n');
             await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
