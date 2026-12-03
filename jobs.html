@@ -50,6 +50,25 @@
         <option value="unknown">截止待确认</option>
       </select></label>
       <label>投递进度<select id="progress"></select></label>
+      <label>城市<input id="city" type="search" placeholder="城市关键词"></label>
+      <label>编制性质<select id="employment">
+        <option value="">全部</option>
+        <option value="compiled">事业编制 / 控制总量</option>
+        <option value="noncompiled">非编 / 劳务派遣</option>
+      </select></label>
+      <label>专业方向<select id="majorRule"><option value="">全部专业</option></select></label>
+      <label>身份与资格<select id="tagFilter">
+        <option value="">全部</option>
+        <option value="fresh">应届生</option>
+        <option value="experienced">有工作经验要求</option>
+        <option value="certified">需执业资格证</option>
+      </select></label>
+      <label>薪资关键词<input id="salary" type="search" placeholder="如 8000、月薪"></label>
+    </div>
+    <div class="advancedbar">
+      <label class="chk"><input id="onlyOpen" type="checkbox" checked> 仅显示正在报名（默认隐藏已过期）</label>
+      <label class="chk"><input id="majorNote" type="checkbox" checked> 专业匹配标注提示</label>
+      <span class="matchenote" id="matchNote"></span>
     </div>
   </div>
 
@@ -57,6 +76,7 @@
     <span id="resultCount" aria-live="polite"></span>
     <div class="right">
       <select id="sort" aria-label="排序">
+        <option value="status">在招优先 → 待确认 → 发布时间</option>
         <option value="deadline">截止日期优先</option>
         <option value="org">单位名称</option>
         <option value="lead">最新采集优先</option>
@@ -86,6 +106,7 @@
 </footer>
 
 <script src="assets/core.js"></script>
+<script src="assets/filters.js"></script>
 <script>
 markNav();
 [['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
@@ -114,6 +135,12 @@ function buildFilters(facets) {
   }
   $('#progress').innerHTML = '<option value="">全部进度</option>' +
     STAGES.map(s => '<option>' + s + '</option>').join('');
+  const f = window.WeituFilters;
+  if (f) {
+    $('#majorRule').innerHTML = '<option value="">全部专业</option>' +
+      Object.keys(f.MAJOR_RULES).map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
+    $('#matchNote').textContent = '专业匹配按公告文本中的代码与相近专业名推断，不代表招聘方最终审核结论。';
+  }
 }
 
 function match(j) {
@@ -136,13 +163,32 @@ function match(j) {
   if ($('#degree').value && !(j.degree || []).includes($('#degree').value)) return false;
   if ($('#progress').value && progressOf(j.id) !== $('#progress').value) return false;
 
+  const d = daysLeft(j.deadline);
   const dsel = $('#date').value;
+  // 默认隐藏已过期；只有显式选「公告已截止」或「全部」才显示
+  if ($('#onlyOpen').checked && d !== null && d < 0 && dsel !== 'expired') return false;
   if (dsel) {
-    const d = daysLeft(j.deadline);
     if (dsel === 'soon' && !(d !== null && d >= 0 && d <= 7)) return false;
     if (dsel === 'expired' && !(d !== null && d < 0)) return false;
     if (dsel === 'unknown' && j.deadline) return false;
   }
+  // 新筛选项
+  const city = ($('#city').value || '').trim();
+  if (city && (j.city || '').indexOf(city) < 0 && (j.province || '').indexOf(city) < 0) return false;
+  const emp = $('#employment').value, tags = window.WeituFilters ? window.WeituFilters.inferTags(j) : {};
+  if (emp === 'compiled' && !tags.compiled) return false;
+  if (emp === 'noncompiled' && !tags.noncompiled) return false;
+  const tag = $('#tagFilter').value;
+  if (tag && !tags[tag]) return false;
+  const sal = ($('#salary').value || '').trim().toLowerCase();
+  if (sal && (j.salary || '未披露').toLowerCase().indexOf(sal) < 0 &&
+      (j.note || '').toLowerCase().indexOf(sal) < 0) return false;
+  const mkey = $('#majorRule').value;
+  if (mkey && window.WeituFilters) {
+    const hit = window.WeituFilters.majorMatch([j.major, j.title, j.note].join(' '), mkey);
+    if (!hit.hit) return false;
+    j._matchVia = hit.via;
+  } else j._matchVia = '';
   return true;
 }
 
@@ -153,6 +199,16 @@ function sortView() {
     if (s === 'lead') {
       const A = a.foundAt || '', B = b.foundAt || '';
       return B.localeCompare(A);
+    }
+    if (s === 'status' || s === 'deadline') {
+      // 在招（有明确截止且未过期）优先 → 截止未知待确认 → 已过期
+      const rank = j => { const d = daysLeft(j.deadline); return d !== null && d >= 0 ? 0 : (d === null ? 1 : 2); };
+      const ra = rank(a), rb = rank(b);
+      if (ra !== rb) return ra - rb;
+      if (s === 'status') {
+        const oa = a.verification === '官方已核对' ? 0 : 1, ob = b.verification === '官方已核对' ? 0 : 1;
+        if (oa !== ob) return oa - ob;
+      }
     }
     const da = daysLeft(a.deadline), db = daysLeft(b.deadline);
     if (da !== null && db !== null) return da - db;
@@ -202,6 +258,8 @@ function applyParam() {
     const v = p.get('date');
     if (['soon', 'expired', 'unknown'].indexOf(v) > -1) $('#date').value = v;
   }
+  if (p.get('verified') === 'official') $('#verification').value = '官方已核对';
+  if (p.get('type') === '线索') $('#verification').value = '汇总线索待核验';
   if (p.get('since')) {
     sinceDays = parseInt(p.get('since'), 10) || 0;
     if (sinceDays > 0) {
@@ -218,12 +276,20 @@ $('#tabs').addEventListener('click', e => {
   $$('#tabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   shown = PAGE; render();
 });
-['q','province','degree','category','verification','date','progress'].forEach(id => {
+['q','province','degree','category','verification','date','progress','city','salary'].forEach(id => {
   $('#' + id).addEventListener('input', () => { shown = PAGE; render(); });
+});
+['employment','majorRule','tagFilter'].forEach(id => {
+  $('#' + id).addEventListener('change', () => { shown = PAGE; render(); });
+});
+['onlyOpen','majorNote'].forEach(id => {
+  $('#' + id).addEventListener('change', () => { shown = PAGE; render(); });
 });
 $('#sort').addEventListener('change', render);
 $('#reset').addEventListener('click', () => {
-  ['q','province','degree','category','verification','date','progress'].forEach(id => { $('#' + id).value = ''; });
+  ['q','province','degree','category','verification','date','progress','city','salary'].forEach(id => { $('#' + id).value = ''; });
+  ['employment','majorRule','tagFilter'].forEach(id => { $('#' + id).value = ''; });
+  $('#onlyOpen').checked = true; $('#majorNote').checked = true;
   $$('.filters [data-clear]').forEach(b => b.closest('.filters').remove());
   typeFilter = ''; srcFilter = ''; sinceDays = 0; shown = PAGE;
   $$('#tabs button').forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)));
