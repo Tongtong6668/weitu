@@ -1,0 +1,9 @@
+# 采集脚本与报告放在 ops 分支，不随站点发布
+/scripts/
+/reports/
+/sync_data.py
+/test_site.py
+/jobs.json
+# 抓取缓存：体积大且含页面正文，不入库
+/data/med/_cand.json
+/data/med/_fetch.json
