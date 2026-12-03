@@ -53,8 +53,9 @@ jobs:
       # 站点仓只留页面与数据，采集脚本和报告在 ops 分支，运行时取回工作区
       - name: 取回采集脚本
         run: |
-          git fetch --depth=1 origin ops
-          git archive FETCH_HEAD scripts reports | tar -x -C .
+          git fetch --depth=1 origin ops:refs/remotes/origin/ops
+          git checkout origin/ops -- scripts reports
+          git reset -q HEAD scripts reports   # 只留在工作区，不进入本次提交
           test -f scripts/build_home.py || { echo "::error::ops 分支未取到脚本，中止"; exit 1; }
           ls scripts | head -20
 
