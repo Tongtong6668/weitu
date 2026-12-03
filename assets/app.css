@@ -221,6 +221,7 @@ footer a{color:#7b8f8a}
 .uhead{display:flex;align-items:center;gap:8px}
 .uhead .up{margin-left:auto;font-size:11.5px;color:var(--muted);font-weight:600}
 .ucard h3{font-size:16px;font-weight:750;line-height:1.4}
+.uaka{margin:-4px 0 0;font-size:11.5px;color:var(--muted);line-height:1.5}
 .ulinks{display:flex;gap:6px;flex-wrap:wrap}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:4px 9px;border-radius:7px;
   border:1px solid var(--line);background:#f8fbf9;color:var(--green);font-weight:600}

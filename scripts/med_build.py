@@ -60,7 +60,7 @@ def main():
             if not college_ok(nm, c["type"]): continue
             cols.append({"n": nm, "t": c["type"], "u": c["url"]})
         rec = {
-            "u": r["university"], "p": r["province"], "city": city_of(r["university"], r["province"]),
+            "u": r["university"], "p": r["province"], "city": r.get("city") or city_of(r["university"], r["province"]),
             "lv": r["level"], "k": r["kind"],
             "site": r.get("home") or "", "st": r.get("homeTitle") or "",
             "hr": (r.get("hr") or [{}])[0].get("url", "") if r.get("hr") else "",
@@ -69,6 +69,9 @@ def main():
             "n": nby.get(r["university"], 0),
             "chk": (r.get("colleges") or [{}])[0].get("checked", "") if r.get("colleges") else "",
         }
+        # 曾用名/旧校名：只用于搜索命中，不作为现行校名展示
+        if r.get("aka"): rec["aka"] = r["aka"]
+        if r.get("note"): rec["note"] = r["note"]
         # 核验状态：官网+学院+招聘 三档
         sc = (1 if rec["site"] else 0) + (1 if cols else 0) + (1 if (rec["hr"] or rec["rz"]) else 0)
         rec["sd"] = sc
@@ -112,6 +115,31 @@ def main():
         "jobs": sum(r["n"] for r in out),
     }
     json.dump(idx, open(IDX, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+    # 院校详情页专用：按校分片，避免为看一所学校下载 670 KB 公告全库
+    import hashlib
+    ndir = os.path.join(MED, "notices-by-school")
+    os.makedirs(ndir, exist_ok=True)
+    # 先清掉旧分片，避免改过校名后留下孤儿文件
+    for f in os.listdir(ndir):
+        if f.endswith(".json"):
+            try: os.remove(os.path.join(ndir, f))
+            except OSError: pass
+    bys = {}
+    for n in notices:
+        s = n.get("school") or ""
+        if not s: continue
+        bys.setdefault(s, []).append({k: n.get(k) for k in
+            ("school", "title", "url", "date", "status", "deepStatus", "province")})
+    smap = {}
+    for s, arr in bys.items():
+        key = hashlib.md5(s.encode()).hexdigest()[:10] + ".json"
+        json.dump(arr, open(os.path.join(ndir, key), "w", encoding="utf-8"),
+                  ensure_ascii=False, separators=(",", ":"))
+        smap[s] = "data/med/notices-by-school/" + key
+    json.dump(smap, open(os.path.join(MED, "notice-map.json"), "w", encoding="utf-8"),
+              ensure_ascii=False, separators=(",", ":"))
+    print("院校公告分片 %d 个，索引 %d B" % (len(smap), os.path.getsize(os.path.join(MED, "notice-map.json"))))
     print("univ:", len(out), "size", os.path.getsize(OUT) // 1024, "KB")
     print("官网", idx["site"], "有学院页", idx["collegeSchools"], "学院页", idx["college"], "人事/招聘", idx["hr"], "三档齐全", idx["full"])
     print("省份", len(prov), "类别", idx["types"])

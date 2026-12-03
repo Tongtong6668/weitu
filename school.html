@@ -94,6 +94,8 @@ function paintPanel(r){
     '<div class="uhead"><span class="s-badge '+st[0]+'">'+st[1]+'</span>' +
     '<span class="up">'+esc(r.p)+(r.city?' · '+esc(r.city):'')+' · '+esc(r.lv)+'</span></div>' +
     '<div class="ulinks">'+linkChip(r.site,'学校官网')+linkChip(r.hr,'人事处')+linkChip(r.rz,'人才招聘')+'</div>' +
+    (r.aka && r.aka.length ? '<p class="uaka">曾用名：'+r.aka.map(esc).join('、')+'</p>' : '') +
+    (r.note ? '<p class="uaka">'+esc(r.note)+'</p>' : '') +
     '<p class="notice">核验日期：'+esc(r.chk||'未记录')+'。招聘入口以学校官方页面为准。</p>' +
     '<div class="ucard-actions"><button type="button" class="btn-fav" id="favBtn">'+(f?'★ 已收藏院校':'☆ 收藏院校')+'</button>' +
     '<a class="btn-detail" href="jobs.html?q='+encodeURIComponent(r.u)+'">在本校岗位中检索 ›</a></div>';

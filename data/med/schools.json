@@ -1268,6 +1268,9 @@
     "url": "https://www.ynzs.cn/yxlb/channels/1405.html",
     "reason": "未抓取"
    }
+  ],
+  "aka": [
+   "云南中医学院"
   ]
  },
  {
@@ -1657,6 +1660,9 @@
     "url": "https://kyzhaopin.kmmu.edu.cn/zp.html",
     "reason": "TimeoutError:The read operation timed out"
    }
+  ],
+  "aka": [
+   "昆明医学院"
   ]
  },
  {
@@ -2158,6 +2164,9 @@
     "url": "https://www.immu.edu.cn/",
     "reason": "URLError:<urlopen error timed out>"
    }
+  ],
+  "aka": [
+   "内蒙古医学院"
   ]
  },
  {
@@ -5431,6 +5440,9 @@
     "url": "http://swu.edu.cn/xxgk/xxjj.htm",
     "reason": "站外域名 swu.edu.cn"
    }
+  ],
+  "aka": [
+   "泸州医学院"
   ]
  },
  {
@@ -7063,6 +7075,9 @@
     "url": "https://yjs.wnmu.edu.cn/index/mkpt/yxlb/jcyxy.htm",
     "reason": "未抓取"
    }
+  ],
+  "aka": [
+   "皖南医学院"
   ]
  },
  {
@@ -7407,6 +7422,9 @@
     "url": "https://yaoxueyuan.bbmu.edu.cn/",
     "reason": "标题无学院名：蚌埠医科大学-药学院"
    }
+  ],
+  "aka": [
+   "蚌埠医学院"
   ]
  },
  {
@@ -7926,6 +7944,9 @@
     "url": "https://bms.sdu.edu.cn/Home/Home.htm",
     "reason": "站外域名 bms.sdu.edu.cn"
    }
+  ],
+  "aka": [
+   "滨州医学院"
   ]
  },
  {
@@ -8305,6 +8326,9 @@
     "url": "https://personnel.sdfmu.edu.cn/szdw1/msmj.htm",
     "reason": "非学院页：名师名家-山东第一医科大学人事部（教师工作部）"
    }
+  ],
+  "aka": [
+   "泰山医学院"
   ]
  },
  {
@@ -8444,6 +8468,9 @@
     "url": "https://www.sdsmu.edu.cn/_upload/article/files/8c/a8/4f55bdda4ca0a66a58e558b98c03/fe7cfa67-2e0c-4352-ab1c-d9e02fe1a6aa.docx",
     "reason": "无标题"
    }
+  ],
+  "aka": [
+   "潍坊医学院"
   ]
  },
  {
@@ -9963,6 +9990,9 @@
     "url": "http://lcyx.qlmu.edu.cn",
     "reason": "标题无学院名：齐鲁医药学院-临床医学院"
    }
+  ],
+  "aka": [
+   "山东万杰医学院"
   ]
  },
  {
@@ -10054,6 +10084,9 @@
     "url": "https://www.sxtcm.edu.cn/zsjy.htm",
     "reason": "非学院栏目页：招生就业-山西中医药大学 - SHANXI UNIV"
    }
+  ],
+  "aka": [
+   "山西中医学院"
   ]
  },
  {
@@ -10151,90 +10184,6 @@
   ]
  },
  {
-  "university": "山西医科大学晋祠学院",
-  "province": "山西",
-  "level": "本科",
-  "kind": "医药",
-  "domain": "sxmu.edu.cn",
-  "home": "http://college.edu.sina.cn/college?col=70163&amp%3Bvt=4&vt=4",
-  "homeTitle": "山西医科大学晋祠学院--高校库",
-  "colleges": [],
-  "hr": [
-   {
-    "url": "https://www.sxmu.edu.cn/rsc/",
-    "title": "人事处",
-    "checked": "2026-12-03"
-   }
-  ],
-  "recruit": [],
-  "notices": [
-   {
-    "url": "https://www.sxmu.edu.cn/info/1051/39399.htm",
-    "title": "山西医科大学2026年公开招聘博士研究生公告-山西医科大学",
-    "kind": "招聘",
-    "checked": "2026-12-03"
-   }
-  ],
-  "rejected": [
-   {
-    "url": "https://www.sxmu.edu.cn/",
-    "reason": "首页标题不含校名：山西医科大学"
-   },
-   {
-    "url": "https://sxmu.edu.cn/",
-    "reason": "URLError:<urlopen error [Errno 11001] g"
-   },
-   {
-    "url": "https://www.scweixiao.cn/shanxisheng/188.html",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://eduip.cn/index/School/index/school_id/1855",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://https-kms-wanfangdata-com-cn-443.newvpn.xjau.edu.cn/IndustryVLC/Detail/Institution/jydxT06523",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://baike.so.com/doc/1031080-1090418.html",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://www.moe.gov.cn/srcsite/A03/s181/202503/t20250314_1182946.html",
-    "reason": "未抓取"
-   },
-   {
-    "url": "http://college.edu.sina.cn/college?col=70163&amp;vt=4",
-    "reason": "站外域名 college.edu.sina.cn"
-   },
-   {
-    "url": "https://zhuanlan.zhihu.com/p/210874423",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://college.gaokao.com/m/school/2389/",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://www.gaoxiaojob.com/hotword/udky820596",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://zpjob.acabridge.cn/school/3536",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://www.sxum.edu.cn/info/1011/28667.htm",
-    "reason": "未抓取"
-   },
-   {
-    "url": "https://www.jszpw.net/news/20230717/2342.html",
-    "reason": "未抓取"
-   }
-  ]
- },
- {
   "university": "山西医药学院",
   "province": "山西",
   "level": "本科",
@@ -10294,6 +10243,9 @@
     "url": "https://gaokao.chsi.com.cn/sch/schoolInfo--schId-6653963031,categoryId-6653963036,mindex-1.dhtml",
     "reason": "未抓取"
    }
+  ],
+  "aka": [
+   "山西医科大学汾阳学院"
   ]
  },
  {
@@ -10497,6 +10449,89 @@
     "reason": "标题无学院名：山西大同大学-医学院"
    }
   ]
+ },
+ {
+  "university": "晋中健康学院",
+  "province": "山西",
+  "level": "本科",
+  "kind": "医药",
+  "domain": "",
+  "home": "",
+  "homeTitle": "",
+  "colleges": [],
+  "hr": [],
+  "recruit": [],
+  "notices": [
+   {
+    "url": "https://www.sxmu.edu.cn/info/1051/39399.htm",
+    "title": "山西医科大学2026年公开招聘博士研究生公告-山西医科大学",
+    "kind": "招聘",
+    "checked": "2026-12-03"
+   }
+  ],
+  "rejected": [
+   {
+    "url": "https://www.sxmu.edu.cn/",
+    "reason": "首页标题不含校名：山西医科大学"
+   },
+   {
+    "url": "https://sxmu.edu.cn/",
+    "reason": "URLError:<urlopen error [Errno 11001] g"
+   },
+   {
+    "url": "https://www.scweixiao.cn/shanxisheng/188.html",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://eduip.cn/index/School/index/school_id/1855",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://https-kms-wanfangdata-com-cn-443.newvpn.xjau.edu.cn/IndustryVLC/Detail/Institution/jydxT06523",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://baike.so.com/doc/1031080-1090418.html",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://www.moe.gov.cn/srcsite/A03/s181/202503/t20250314_1182946.html",
+    "reason": "未抓取"
+   },
+   {
+    "url": "http://college.edu.sina.cn/college?col=70163&amp;vt=4",
+    "reason": "站外域名 college.edu.sina.cn"
+   },
+   {
+    "url": "https://zhuanlan.zhihu.com/p/210874423",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://college.gaokao.com/m/school/2389/",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://www.gaoxiaojob.com/hotword/udky820596",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://zpjob.acabridge.cn/school/3536",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://www.sxum.edu.cn/info/1011/28667.htm",
+    "reason": "未抓取"
+   },
+   {
+    "url": "https://www.jszpw.net/news/20230717/2342.html",
+    "reason": "未抓取"
+   }
+  ],
+  "aka": [
+   "山西医科大学晋祠学院"
+  ],
+  "note": "转设后原独立学院入口失效，官网待核",
+  "city": "晋中"
  },
  {
   "university": "运城护理职业学院",
@@ -10805,6 +10840,9 @@
     "url": "https://www.fosu.edu.cn/",
     "reason": "标题无学院名：佛山大学 | 欢迎您！"
    }
+  ],
+  "aka": [
+   "佛山科学技术学院"
   ]
  },
  {
@@ -12856,6 +12894,9 @@
     "url": "https://www.glmu.edu.cn/",
     "reason": "标题无学院名：桂林医科大学官网"
    }
+  ],
+  "aka": [
+   "桂林医学院"
   ]
  },
  {
@@ -13290,40 +13331,13 @@
   ]
  },
  {
-  "university": "新疆医科大学厚博学院",
-  "province": "新疆",
-  "level": "本科",
-  "kind": "医药",
-  "domain": "cscse.edu.cn",
-  "home": "",
-  "homeTitle": "",
-  "colleges": [],
-  "hr": [],
-  "recruit": [],
-  "notices": [],
-  "rejected": [
-   {
-    "url": "https://www.cscse.edu.cn/",
-    "reason": "URLError:<urlopen error [SSL: UNSAFE_LE"
-   },
-   {
-    "url": "https://cscse.edu.cn/",
-    "reason": "URLError:<urlopen error [SSL: UNSAFE_LE"
-   },
-   {
-    "url": "https://studyinchina.cscse.edu.cn/provinceDetail?city=xinJiang",
-    "reason": "URLError:<urlopen error [SSL: UNSAFE_LE"
-   }
-  ]
- },
- {
   "university": "新疆第二医学院",
   "province": "新疆",
   "level": "本科",
   "kind": "医药",
   "domain": "xjsmc.edu.cn",
-  "home": "https://cas.xjsmc.edu.cn/cas/login",
-  "homeTitle": "登录 - 新疆第二医学院",
+  "home": "https://www.xjsmc.edu.cn/",
+  "homeTitle": "新疆第二医学院",
   "colleges": [],
   "hr": [],
   "recruit": [],
@@ -13446,7 +13460,12 @@
     "url": "https://www.xjsmc.edu.cn/ggfw/bgdh.htm",
     "reason": "TimeoutError:hard-timeout"
    }
-  ]
+  ],
+  "aka": [
+   "新疆医科大学厚博学院"
+  ],
+  "note": "首页多次超时未抓取成功；地址取自该校公告原文自述官网，公告页可正常打开",
+  "city": "克拉玛依"
  },
  {
   "university": "新疆维吾尔医学专科学校",
@@ -14955,6 +14974,9 @@
     "url": "http://rsc.xzhmu.edu.cn",
     "reason": "URLError:<urlopen error [Errno 11001] g"
    }
+  ],
+  "aka": [
+   "徐州医学院"
   ]
  },
  {
@@ -16287,6 +16309,9 @@
     "url": "http://jcyxy.ncmc.edu.cn/",
     "reason": "标题无学院名：南昌医学院-基础医学院"
    }
+  ],
+  "aka": [
+   "江西中医药大学科技学院"
   ]
  },
  {
@@ -16824,6 +16849,9 @@
     "url": "http://www.fzmu.edu.cn/yxxx",
     "reason": "标题无学院名：抚州医药学院-中药学院"
    }
+  ],
+  "aka": [
+   "江西中医药高等专科学校"
   ]
  },
  {
@@ -17512,6 +17540,9 @@
     "url": "https://www.gmu.edu.cn/index/rczp.htm",
     "reason": "TimeoutError:hard-timeout"
    }
+  ],
+  "aka": [
+   "赣南医学院"
   ]
  },
  {
@@ -17861,6 +17892,9 @@
     "url": "https://huli.bucm.edu.cn/jyjx/yjsjy/py/index.htm",
     "reason": "站外域名 huli.bucm.edu.cn"
    }
+  ],
+  "aka": [
+   "河北中医学院"
   ]
  },
  {
@@ -18747,6 +18781,9 @@
     "url": "https://www.xtmc.edu.cn/zzjg1.htm",
     "reason": "非学院页：组织机构-邢台医学院"
    }
+  ],
+  "aka": [
+   "邢台医学高等专科学校"
   ]
  },
  {
@@ -19608,6 +19645,9 @@
     "url": "https://www.xxmu.edu.cn/info/1697/26973.htm",
     "reason": "站外域名 www.hamu.edu.cn"
    }
+  ],
+  "aka": [
+   "新乡医学院"
   ]
  },
  {
@@ -20414,6 +20454,9 @@
     "url": "https://www.nhmu.edu.cn/",
     "reason": "标题无学院名：豫北医学院"
    }
+  ],
+  "aka": [
+   "新乡医学院三全学院"
   ]
  },
  {
@@ -20480,6 +20523,9 @@
     "url": "https://www5.zzu.edu.cn/hlxy/",
     "reason": "未抓取"
    }
+  ],
+  "aka": [
+   "郑州澍青医学高等专科学校"
   ]
  },
  {
@@ -21193,6 +21239,9 @@
     "url": "https://www.zjxu.edu.cn/xxjg1/jxdw.htm",
     "reason": "非学院页：教学单位-嘉兴大学"
    }
+  ],
+  "aka": [
+   "嘉兴学院"
   ]
  },
  {
@@ -22001,6 +22050,9 @@
     "url": "http://www.shuobojob.com/gaoxiaozhaopin/zhejiang/9308.html",
     "reason": "未抓取"
    }
+  ],
+  "aka": [
+   "浙江医药高等专科学校"
   ]
  },
  {
@@ -22167,6 +22219,9 @@
     "url": "http://jcyx.wmu.edu.cn",
     "reason": "无标题"
    }
+  ],
+  "aka": [
+   "温州医学院"
   ]
  },
  {
@@ -22739,6 +22794,9 @@
     "url": "https://www.muhn.edu.cn/zyxy/",
     "reason": "标题无学院名：海南医科大学-中医学院"
    }
+  ],
+  "aka": [
+   "海南医学院"
   ]
  },
  {
@@ -26747,6 +26805,9 @@
     "url": "https://ggws.gszy.edu.cn/ggwshtml/xueyuanxinwen/lists_44_10.html",
     "reason": "非学院栏目页：学院新闻-甘肃中医药大学公共卫生学院"
    }
+  ],
+  "aka": [
+   "甘肃中医学院"
   ]
  },
  {
@@ -28429,6 +28490,9 @@
     "url": "https://www.gzy.edu.cn/sjjgy.jsp?wbtreeid=1001",
     "reason": "标题无学院名：贵州中医药大学"
    }
+  ],
+  "aka": [
+   "贵阳中医学院"
   ]
  },
  {
@@ -28618,6 +28682,9 @@
     "url": "https://www.gmc.edu.cn/jgsz/jxdw.htm",
     "reason": "非学院页：教学单位-贵州医科大学"
    }
+  ],
+  "aka": [
+   "贵阳医学院"
   ]
  },
  {
@@ -28959,6 +29026,9 @@
     "url": "https://www.zmu.edu.cn/jgsz/zsdw.htm",
     "reason": "非学院页：直属单位-遵义医科大学"
    }
+  ],
+  "aka": [
+   "遵义医学院"
   ]
  },
  {
@@ -30045,6 +30115,9 @@
     "url": "https://www.jzmu.edu.cn/szdw/gjjrcxm.htm",
     "reason": "非学院页：国家级人才项目-锦州医科大学"
    }
+  ],
+  "aka": [
+   "辽宁医学院"
   ]
  },
  {
@@ -31800,6 +31873,9 @@
     "url": "http://zs.sntcm.edu.cn/",
     "reason": "非学院栏目页：招生信息网 - 陕西中医药大学"
    }
+  ],
+  "aka": [
+   "陕西中医学院"
   ]
  },
  {
@@ -32479,6 +32555,9 @@
     "url": "https://www.hust.edu.cn/xxgk/zzjg.htm",
     "reason": "非学院页：组织机构-华中科技大学"
    }
+  ],
+  "aka": [
+   "牡丹江医学院"
   ]
  },
  {
