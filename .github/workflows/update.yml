@@ -159,7 +159,7 @@ jobs:
           v = now.strftime("%Y%m%dT%H%M%S%z")
           p = "data/version.json"
           json.dump({"version": v, "built_at": now.isoformat(),
-                     "event": "${{ github.event_name }}", "sha": "${GITHUB_SHA}"[:12]},
+                     "event": "${{ github.event_name }}", "sha": "${{ github.sha }}"[:12]},
                     open(p, "w", encoding="utf-8"), ensure_ascii=False)
           print("version", v)
           PY
