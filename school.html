@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>院校招聘详情 · 卫途 WEITU</title>
+<meta name="description" content="医学高校招聘入口、待核验招聘公告与学院列表。">
+<link rel="stylesheet" href="assets/app.css">
+<script src="assets/stats.js" defer></script>
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><span class="mark">✳</span><span>卫途<small>PUBLIC HEALTH CAREERS</small></span></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a><a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a><a href="med.html">医学高校</a><a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px" id="uName">院校详情</h2>
+    <span class="more"><a href="med.html">← 返回医学高校</a></span>
+  </div>
+
+  <div class="panel" id="uPanel"><p class="hint">正在载入院校信息…</p></div>
+
+  <section class="sect">
+    <div class="secthead"><h2>学院与招聘入口</h2></div>
+    <div class="panel" id="uColleges">载入中…</div>
+  </section>
+
+  <section class="sect">
+    <div class="secthead"><h2>本校招聘公告</h2><span class="more" id="nCount"></span></div>
+    <div class="tabs" id="nTabs">
+      <button data-s="all" aria-pressed="true">全部</button>
+      <button data-s="待核验" aria-pressed="false">待核验公告</button>
+      <button data-s="在招" aria-pressed="false">在招</button>
+      <button data-s="已截止" aria-pressed="false">已截止</button>
+      <button data-s="公示/非岗位" aria-pressed="false">公示及非岗位</button>
+    </div>
+    <div class="cards" id="nList"><div class="empty">正在载入公告…</div></div>
+    <div class="loadmore" id="nMoreWrap" style="display:none"><button id="nMore" type="button">加载更多</button></div>
+    <p class="notice">公告级状态为"待核验"仅表示已从官方栏目发现标题与链接，尚未查阅正文与附件，不等于实际在招岗位。</p>
+  </section>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。反馈：<a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
+
+const name = new URLSearchParams(location.search).get('u') || '';
+const PAGE = 30;
+let notices = [], view = [], shown = PAGE, statusF = 'all';
+const FAV_KEY = 'weitu-fav-schools';
+
+function favs(){ return store.get(FAV_KEY, []); }
+function toggleFav(){
+  const f = favs(), i = f.indexOf(name);
+  if (i > -1) { f.splice(i,1); toast('已取消收藏院校'); }
+  else { f.push(name); toast('已收藏院校'); }
+  store.set(FAV_KEY, f); paintPanel(window.U);
+}
+
+function linkChip(href, label){ return href
+  ? '<a class="chip" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>'
+  : '<span class="chip off">'+label+' · 未核验</span>'; }
+
+function paintPanel(r){
+  if (!r) return;
+  const f = favs().indexOf(name) > -1;
+  $('#uName').textContent = r.u;
+  document.title = r.u + ' · 卫途 WEITU';
+  const st = r.sd === 3 ? ['site','已核验'] : (r.sd === 2 ? ['warn','部分核验'] : ['warn','待补充']);
+  $('#uPanel').innerHTML =
+    '<div class="uhead"><span class="s-badge '+st[0]+'">'+st[1]+'</span>' +
+    '<span class="up">'+esc(r.p)+(r.city?' · '+esc(r.city):'')+' · '+esc(r.lv)+'</span></div>' +
+    '<div class="ulinks">'+linkChip(r.site,'学校官网')+linkChip(r.hr,'人事处')+linkChip(r.rz,'人才招聘')+'</div>' +
+    '<p class="notice">核验日期：'+esc(r.chk||'未记录')+'。招聘入口以学校官方页面为准。</p>' +
+    '<div class="ucard-actions"><button type="button" class="btn-fav" id="favBtn">'+(f?'★ 已收藏院校':'☆ 收藏院校')+'</button>' +
+    '<a class="btn-detail" href="jobs.html?q='+encodeURIComponent(r.u)+'">在本校岗位中检索 ›</a></div>';
+  $('#favBtn').addEventListener('click', toggleFav);
+  const cols = r.c || [];
+  $('#uColleges').innerHTML = cols.length
+    ? cols.map(c => '<a class="ucol" href="'+esc(c.u)+'" target="_blank" rel="noopener noreferrer" title="'+esc(c.n)+'">'+
+        '<b>'+esc(c.n)+'</b><span>'+esc(c.t)+' · 学院官网 ↗</span></a>').join('')
+    : '<p class="hint">未找到可核验的学院官网入口。</p>';
+}
+
+function card(n){
+  const st = n.deepStatus || n.status || '待核验';
+  const cls = st === '在招' ? 'site' : (st === '已截止' ? 'off' : 'warn');
+  return '<article class="job"><div class="uhead"><span class="s-badge '+cls+'">'+esc(st)+'</span>'+
+    '<span class="up">'+(n.date?esc(n.date):'发布日期待确认')+'</span></div>'+
+    '<h3>'+esc(n.title||'(未识别标题)')+'</h3>'+
+    '<div class="foot"><span>'+esc(n.province||'')+' · '+esc(n.school||'')+'</span>'+
+    (n.url?'<a class="go" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">查看原公告 ↗</a>':'<span class="go muted">无原文链接</span>')+
+    '</div></article>';
+}
+
+function render(){
+  view = notices.filter(n => statusF === 'all' || (n.deepStatus || n.status) === statusF);
+  $('#nCount').textContent = '共 '+view.length+' 条公告';
+  $('#nList').innerHTML = view.length ? view.slice(0,shown).map(card).join('')
+    : '<div class="empty">该状态下暂无公告。</div>';
+  $('#nMoreWrap').style.display = view.length > shown ? 'block' : 'none';
+}
+
+$('#nTabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  statusF = b.dataset.s; shown = PAGE;
+  $$('#nTabs button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  render();
+});
+$('#nMore').addEventListener('click', () => { shown += PAGE; render(); });
+
+(async () => {
+  try {
+    const [u, n] = await Promise.all([
+      fetchJSON('data/med/univ.json', []),
+      fetchJSON('data/med/notices.json', {items:[]})
+    ]);
+    const r = (u || []).find(x => x.u === name);
+    window.U = r;
+    paintPanel(r);
+    notices = ((n && n.items) || []).filter(x => x.school === name);
+    render();
+  } catch(e) {
+    $('#uPanel').innerHTML = '<p class="hint">院校信息读取失败：'+esc(e.message)+'</p>';
+  }
+})();
+</script>
+</body>
+</html>
