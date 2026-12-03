@@ -1,0 +1,60 @@
+{"at": "2026-12-03T20:10:27.696288+08:00", "notice_id": "mncce2cd7ac0", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:10:27.696432+08:00", "notice_id": "mn58437dd0c6", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:10:29.109616+08:00", "notice_id": "mn794b8f8984", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:10:33.866234+08:00", "notice_id": "mn8af5ad6e34", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx", "xlsx", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://www.qmu.edu.cn/_upload/article/files/85/36/60812fcb40fa9b7668be5151d567/ee8f93a5-d83d-4e58-98e6-dc33e90cbd21.doc", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 198}
+{"at": "2026-12-03T20:10:38.513396+08:00", "notice_id": "mnd717fa253b", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://www.qmu.edu.cn/_upload/article/files/d8/63/9323be504e63b6ec230fccd5641f/0472480e-2b81-437c-804c-4b6d87fdea38.xls", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/d8/63/9323be504e63b6ec230fccd5641f/7743cc76-58eb-4174-a987-61821ab422ae.xls", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 66}
+{"at": "2026-12-03T20:10:40.979541+08:00", "notice_id": "mneef2ffca06", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx"], "errors": [], "jobs": 24}
+{"at": "2026-12-03T20:10:43.490111+08:00", "notice_id": "mna81bf071d8", "status": "已截止", "reason": "", "methods": ["正文HTML", "xlsx"], "errors": [], "jobs": 56}
+{"at": "2026-12-03T20:10:47.455228+08:00", "notice_id": "mndf7270830e", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx", "xlsx"], "errors": [], "jobs": 182}
+{"at": "2026-12-03T20:11:00.809063+08:00", "notice_id": "mn2a0ad98f74", "status": "已截止", "reason": "", "methods": ["正文HTML", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://www.qmu.edu.cn/_upload/article/files/10/45/57db666c4ab8bd74598392cee627/7f2866ff-aa63-4086-9547-79eecc9abec9.doc", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/10/45/57db666c4ab8bd74598392cee627/21ebdb90-7209-46e4-ad5e-29fc64340bfc.doc", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/10/45/57db666c4ab8bd74598392cee627/d95ff2f2-f795-4310-94d2-23c60be9ec53.doc", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 1}
+{"at": "2026-12-03T20:11:04.935179+08:00", "notice_id": "mnc0aae3a98a", "status": "待核验", "reason": "", "methods": ["正文HTML", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://www.qmu.edu.cn/_upload/article/files/3e/60/c0de16e14b21a1897ef165335a3d/50996f42-ba44-473a-866b-0cf20fa66ec7.doc", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/3e/60/c0de16e14b21a1897ef165335a3d/bfc6cf68-7bf8-4dab-b584-c76efe6c791f.xls", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 1}
+{"at": "2026-12-03T20:11:09.880981+08:00", "notice_id": "mncbf7c2a104", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx", "xlsx", "xlsx"], "errors": [], "jobs": 75}
+{"at": "2026-12-03T20:11:15.146161+08:00", "notice_id": "mn0c15d87883", "status": "待核验", "reason": "", "methods": ["正文HTML", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://www.qmu.edu.cn/_upload/article/files/80/38/c0ba9c004715b73fda4a1c172dd3/fbfafcf4-46c3-4b9f-9e70-5424d9d1a0e4.doc", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/80/38/c0ba9c004715b73fda4a1c172dd3/2da1a047-ee33-48e6-8299-9fb53ba8156e.doc", "reason": "老版doc/xls无法零依赖解析"}, {"url": "https://www.qmu.edu.cn/_upload/article/files/80/38/c0ba9c004715b73fda4a1c172dd3/8de5c85b-cf8f-493b-8076-ec5a7e61da3f.doc", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 1}
+{"at": "2026-12-03T20:11:30.162510+08:00", "notice_id": "mn436f77effe", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:11:31.560145+08:00", "notice_id": "mnf5eb715805", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:32.990498+08:00", "notice_id": "mn89f9040ecf", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:34.398121+08:00", "notice_id": "mn3bf487bf0d", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:36.016780+08:00", "notice_id": "mn36b12cb9cf", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:37.673162+08:00", "notice_id": "mn9643418b13", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:37.673314+08:00", "notice_id": "mnf96dfbeb51", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:11:39.438317+08:00", "notice_id": "mn59c60389f0", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:11:55.948957+08:00", "notice_id": "mn290f1a8621", "status": "链接失效", "reason": "URLError:<urlopen error timed out>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:11:59.295617+08:00", "notice_id": "mn3f2914e578", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:05.683697+08:00", "notice_id": "mn7dff4c674b", "status": "待核验", "reason": "", "methods": ["正文HTML", "pdf文本流(有限)"], "errors": [], "jobs": 6}
+{"at": "2026-12-03T20:12:07.876494+08:00", "notice_id": "mn39c1aa7a61", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:07.876659+08:00", "notice_id": "mn9c8307fa3e", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:11.470499+08:00", "notice_id": "mnb07c97600d", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:15.531034+08:00", "notice_id": "mn78b9c07cd8", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:17.437519+08:00", "notice_id": "mn05952c13fa", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:19.366451+08:00", "notice_id": "mn70b68d0e40", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:22.481518+08:00", "notice_id": "mnf1f21816c1", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:27.591280+08:00", "notice_id": "mnc12251af3b", "status": "链接失效", "reason": "HTTPError:HTTP Error 483: ", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:27.591441+08:00", "notice_id": "mnd516b9adf4", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:29.387610+08:00", "notice_id": "mn743e9d2571", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:33.104392+08:00", "notice_id": "mnf3a8da8483", "status": "已截止", "reason": "", "methods": ["正文HTML", "xlsx"], "errors": [], "jobs": 14}
+{"at": "2026-12-03T20:12:35.326435+08:00", "notice_id": "mned00ae60d2", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:38.000714+08:00", "notice_id": "mn2f4bd0fbe3", "status": "待核验", "reason": "", "methods": ["正文HTML", "xlsx"], "errors": [], "jobs": 4}
+{"at": "2026-12-03T20:12:39.851625+08:00", "notice_id": "mnf2cbd16bfd", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:12:54.866874+08:00", "notice_id": "mn4bc7b12905", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:54.867061+08:00", "notice_id": "mn00cf543f6f", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:54.867120+08:00", "notice_id": "mnc8804e3dc5", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:12:57.462824+08:00", "notice_id": "mn2da0d7cd04", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:13:12.479305+08:00", "notice_id": "mn372d21f9f5", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:14.485270+08:00", "notice_id": "mn0cb4513600", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:13:29.501758+08:00", "notice_id": "mnb234052ef4", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:31.517864+08:00", "notice_id": "mndd305c52b6", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:13:33.166615+08:00", "notice_id": "mnd8a0d1db6c", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:13:33.962916+08:00", "notice_id": "mnba51d3a28d", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:35.952942+08:00", "notice_id": "mna7b25b7dc2", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:36.979056+08:00", "notice_id": "mnd2186eb2c2", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:38.037938+08:00", "notice_id": "mn9af0774f91", "status": "链接失效", "reason": "HTTPError:HTTP Error 403: Forbidden", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:53.041910+08:00", "notice_id": "mnbdcaa2e45d", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:53.043102+08:00", "notice_id": "mnab727ff8f9", "status": "链接失效", "reason": "UnicodeEncodeError:'ascii' codec can't encode characters in position 54-55: ord", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:13:55.891503+08:00", "notice_id": "mnfc0a1e0757", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:14:01.055280+08:00", "notice_id": "mn132f99d93b", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-03T20:14:02.256573+08:00", "notice_id": "mn8ce86c9ffa", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:14:17.266020+08:00", "notice_id": "mncdaf00739f", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:14:32.282754+08:00", "notice_id": "mnbc6daf5169", "status": "链接失效", "reason": "URLError:<urlopen error [Errno 101] Network is unreachable>", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:14:32.283693+08:00", "notice_id": "mn12c64631e9", "status": "链接失效", "reason": "UnicodeEncodeError:'ascii' codec can't encode characters in position 54-55: ord", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:14:35.264023+08:00", "notice_id": "mn2f693a88b4", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-03T20:14:36.778510+08:00", "notice_id": "mn0ca038f205", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}

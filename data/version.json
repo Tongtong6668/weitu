@@ -1,0 +1,1 @@
+{"version": "20261203T201437+0800", "built_at": "2026-12-03T20:14:37.804330+08:00", "event": "workflow_dispatch", "sha": "${GITHUB_SHA"}
