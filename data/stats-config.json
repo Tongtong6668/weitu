@@ -1,0 +1,9 @@
+{
+  "enabled": false,
+  "provider": "",
+  "baiduId": "",
+  "cloudflareToken": "",
+  "umamiWebsiteId": "",
+  "umamiScript": "https://cloud.umami.is/script.js",
+  "_note": "卫途匿名访问统计配置。enabled=false 时不加载任何第三方脚本、不发送任何数据。填入 ID 并把 enabled 改为 true 即生效：百度统计填 provider=baidu + baiduId；Cloudflare Web Analytics 填 provider=cloudflare + cloudflareToken（免费版只有 PV/UV，无自定义事件）；Umami 填 provider=umami + umamiWebsiteId（可选 umamiScript）。三选一，不要同时启用。"
+}
