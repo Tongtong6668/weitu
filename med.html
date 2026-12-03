@@ -101,8 +101,12 @@ function card(r) {
     '<h3>' + esc(r.u) + '</h3>' +
     '<div class="ulinks">' + linkChip(r.site, '学校官网') + linkChip(r.hr, '人事处') + linkChip(r.rz, '人才招聘') + '</div>' +
     (cols ? '<div class="ucols">' + cols + '</div>' : '<p class="unone">未找到可核验的学院官网入口</p>') +
-    '<div class="ufoot"><span>' + (r.n ? '收录岗位 ' + r.n + ' 条' : '暂未收录岗位') + '</span>' +
+    '<div class="ufoot"><span>' + (r.n ? '待核验公告 ' + r.n + ' 条' : '暂无收录公告') + '</span>' +
     '<span>' + (r.chk ? '核验 ' + esc(r.chk) : '') + '</span></div>' +
+    '<div class="ucard-actions">' +
+    '<a class="btn-detail" href="school.html?u=' + encodeURIComponent(r.u) + '">查看本校招聘公告 ›</a>' +
+    '<a class="btn-fav" href="jobs.html?q=' + encodeURIComponent(r.u) + '">本校岗位</a>' +
+    '</div>' +
     '</article>';
 }
 
@@ -141,7 +145,7 @@ function renderStats() {
     ['院校总数', IDX.total || 0, '按省逐校建档'],
     ['覆盖省份', Object.keys(IDX.provinces || {}).length, '省级行政区'],
     ['已核验学院页', IDX.college || 0, '学院官网入口'],
-    ['收录岗位', IDX.jobs || 0, '来自院校公告'],
+    ['待核验公告', IDX.jobs || 0, '非实际在招岗位'],
   ];
   $('#stats').innerHTML = cards.map(([k, v, s]) =>
     '<div class="stat"><strong>' + v + '</strong><span>' + k + '</span><span class="sub">' + s + '</span></div>').join('');
@@ -173,8 +177,9 @@ $('#more').addEventListener('click', () => { shown += PAGE; render(); });
       '<option value="' + esc(p) + '">' + esc(p) + '（' + IDX.provinces[p].n + '）</option>').join('');
     const ti = x => { const i = TYPE_ORDER.indexOf(x); return i < 0 ? 99 : i; };
     const types = Object.keys(IDX.types || {}).sort((a, b) => ti(a) - ti(b));
+    const ts = IDX.typeSchools || IDX.types || {};
     $('#ft').innerHTML = '<option value="">全部类型</option>' + types.map(t =>
-      '<option value="' + esc(t) + '">' + esc(t) + '（' + IDX.types[t] + '）</option>').join('');
+      '<option value="' + esc(t) + '">' + esc(t) + '（' + (ts[t] || 0) + ' 所）</option>').join('');
     $('#fl').innerHTML = '<option value="">全部层次</option>' + Object.keys(IDX.levels || {}).map(l =>
       '<option value="' + esc(l) + '">' + esc(l) + '（' + IDX.levels[l] + '）</option>').join('');
 
