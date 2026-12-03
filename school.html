@@ -130,18 +130,30 @@ $('#nTabs').addEventListener('click', e => {
 $('#nMore').addEventListener('click', () => { shown += PAGE; render(); });
 
 (async () => {
+  // 先只取轻量院校库（~104 KB），让院校信息立刻显示
   try {
-    const [u, n] = await Promise.all([
-      fetchJSON('data/med/univ.json', []),
-      fetchJSON('data/med/notices.json', {items:[]})
-    ]);
+    const u = await fetchJSON('data/med/univ.json', []);
     const r = (u || []).find(x => x.u === name);
     window.U = r;
     paintPanel(r);
-    notices = ((n && n.items) || []).filter(x => x.school === name);
-    render();
   } catch(e) {
     $('#uPanel').innerHTML = '<p class="hint">院校信息读取失败：'+esc(e.message)+'</p>';
+  }
+  // 只取本校公告分片（几 KB），不下载 670 KB 全库
+  try {
+    const map = await fetchJSON('data/med/notice-map.json', {});
+    const p = map[name];
+    if (p) {
+      notices = await fetchJSON(p, []);
+      render();
+    } else {
+      // 分片未生成时回退到全库（较慢但保证结果正确）
+      const n = await fetchJSON('data/med/notices.json', {items:[]});
+      notices = ((n && n.items) || []).filter(x => x.school === name);
+      render();
+    }
+  } catch(e) {
+    $('#nList').innerHTML = '<div class="empty">公告读取失败：'+esc(e.message)+'</div>';
   }
 })();
 </script>
