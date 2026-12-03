@@ -104,7 +104,12 @@ LONGTERM = re.compile(r"(长期|常年|长期有效)")
 OFFICIAL = "官方已核对"
 
 def verified_open(j):
-    return j.get("verification") == OFFICIAL and (days_left(j.get("deadline")) or -1) >= 0
+    """已核验在招：必须由本站 verify_jobs.py 实际打开官网原文核验通过
+    （verify.result=verified）且明确截止日期在正文得到确认、且未过期。
+    数据自带的'官方已核对'标记不再单独作为核验凭据。"""
+    v = j.get("verify") or {}
+    dl_confirmed = j.get("deadlineVerified") or (j.get("deadline") if v.get("deadlineConfirmed") else None)
+    return v.get("result") == "verified" and bool(dl_confirmed) and (days_left(dl_confirmed) or -1) >= 0
 
 def in_period(j):
     """确实处于报名期：有明确截止日且尚未过期；不看核验状态。"""
@@ -133,10 +138,10 @@ stats = {
     "total": len(verified),         # 兼容旧字段：现在=官方核验在招，不再是全部记录
 }
 
-# ---- 首屏 6 条：只展示"明确处于报名期"的岗位；官方已核对优先，其次按截止日近的排 ----
+# ---- 首屏 6 条：只展示"明确处于报名期"的岗位；实际机器核验通过的优先，其次按截止日近的排 ----
 def sort_key(j):
     d = days_left(j.get("deadline"))  # in_period 已保证非 None
-    return (0 if j.get("verification") == OFFICIAL else 1, d)
+    return (0 if verified_open(j) else 1, d)
 latest = sorted(period, key=sort_key)[:6]
 
 recent = {k: refresh.get(k) for k in
