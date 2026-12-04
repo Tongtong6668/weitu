@@ -6,6 +6,9 @@
 <title>找岗位 · 卫途 WEITU</title>
 <meta name="description" content="按省份、城市、学历、单位类型与核验状态筛选公共卫生相关岗位。">
 <link rel="stylesheet" href="assets/app.css">
+<!-- 首屏数据提前发起，别等 JS 解析完再排到队尾：这两份加起来约 20 KB -->
+<link rel="preload" as="fetch" href="data/jobs/head.json" crossorigin="anonymous">
+<link rel="preload" as="fetch" href="data/jobs/index.json" crossorigin="anonymous">
 <link rel="icon" type="image/png" href="assets/logo-mark.png">
 <link rel="apple-touch-icon" href="assets/logo-touch.png">
 <meta property="og:type" content="website">
@@ -97,14 +100,24 @@
     </div>
   </div>
 
-  <div class="loadstate" id="loadState" hidden></div>
-
   <div class="cards" id="results"><div class="empty">正在加载岗位库…</div></div>
   <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
 
+  <details class="legend">
+    <summary>卡片上的标签是什么意思？</summary>
+    <dl>
+      <dt>官网可查</dt><dd>我们打开过单位官网的原公告，页面还在，并且能看到这条岗位。</dd>
+      <dt>平台在架</dt><dd>这条信息挂在招聘平台上，页面还能打开；但不是单位官网，未经招聘方确认。</dd>
+      <dt>原公告已下线</dt><dd>打开原文时，页面写着「职位已下线 / 已暂停招聘」，或者链接已经失效。</dd>
+      <dt>打不开</dt><dd>原文需要登录、验证码或脚本才能显示，我们读不到内容，建议自己点开看一眼。</dd>
+      <dt>平台限制核查</dt><dd>这个平台拦住了自动访问（返回的是安全验证页），机器读不到岗位内容，只能你自己点开确认。</dd>
+      <dt>已过截止日</dt><dd>公告里写的截止日期已经过去，仅供查历史。</dd>
+      <dt>薪资</dt><dd>「10-15k·13薪」照原文抄；「薪资面议」是公告写了可谈；「公告未写薪资」是原文压根没提，不是本站漏填。</dd>
+    </dl>
+  </details>
+
   <p class="notice">
-    记录含正式库与自动采集线索，两者以「核验状态」区分：标记为「官方已核对」的条目已查阅原文；其余为待核验线索，岗位条件与截止时间须以招聘方公告为准。
-    本站不提供整库下载。
+    岗位条件、报名方式与截止时间一律以招聘方原公告为准；本站只做汇总与核验状态标注，不代收简历。
   </p>
 </main>
 
@@ -173,7 +186,7 @@ function match(j) {
 
   if ($('#province').value && j.province !== $('#province').value) return false;
   if ($('#category').value && j.category !== $('#category').value) return false;
-  if ($('#verification').value && j.verification !== $('#verification').value) return false;
+  if ($('#verification').value && verifyState(j).text !== $('#verification').value) return false;
   if ($('#degree').value && !(j.degree || []).includes($('#degree').value)) return false;
   if ($('#progress').value && progressOf(j.id) !== $('#progress').value) return false;
 
@@ -220,8 +233,10 @@ function sortView() {
       const ra = rank(a), rb = rank(b);
       if (ra !== rb) return ra - rb;
       if (s === 'status') {
-        const rank = v => (v === '人工已核验' ? 0 : (v === '官方已核对' ? 1 : 2));
-        const oa = rank(a.verification), ob = rank(b.verification);
+        // 官网可查 > 平台在架 > 人工核验 > 待核验/打不开 > 已下线
+        const rank = j => ({ open_official: 0, open_platform: 1, manual: 2,
+                             '': 3, unknown: 4, closed: 5 })[j.vstat || ''] ?? 3;
+        const oa = rank(a), ob = rank(b);
         if (oa !== ob) return oa - ob;
       }
     }
@@ -277,9 +292,8 @@ function applyParam() {
     const c = p.get('category');
     if ([...$('#category').options].some(o => o.value === c)) $('#category').value = c;
   }
-  if (p.get('verified') === 'official') $('#verification').value = '官方已核对';
-  if (p.get('type') === '线索') $('#verification').value = '汇总线索待核验';
-  if (p.get('since')) {
+  if (p.get('verified') === 'official') $('#verification').value = '官网可查';
+    if (p.get('since')) {
     sinceDays = parseInt(p.get('since'), 10) || 0;
     if (sinceDays > 0) {
       $('#sort').value = 'lead';
@@ -319,92 +333,69 @@ $('#more').addEventListener('click', () => { shown += PAGE; render(); });
 document.addEventListener('weitu:saved', () => { if (typeFilter === '收藏') render(); });
 
 (async () => {
+  /* 加载策略（2026-12-05）：
+     1. 首屏用 head.json（40 条，约 10 KB）一次请求就出画面，不等全库；
+     2. 与此同时并行拉分片索引和第一片；
+     3. 其余分片 6 路并发补齐，越早到越早重排。
+     失败不弹黄色警告块（读者不需要看施工过程），只在计数行如实写"已载入多少条"。 */
+  let idx = null, head = null;
+  const pIdx = fetchJSON('data/jobs/index.json', null).catch(() => null);
+  const pHead = fetchJSON('data/jobs/head.json', null).catch(() => null);
+  const pRef = fetchJSON('data/refresh.json', null).catch(() => null);
+
   try {
-    // 先拿分片索引（约 0.7 KB，含筛选选项），首片到位即可显示岗位
-    const idx = await fetchJSON('data/jobs/index.json', null);
+    head = await pHead;
+    if (head && head.length) {
+      all = head;
+      $('#libNote').textContent = '先显示最新 40 条，其余正在载入…';
+      render();
+    }
+  } catch (e) { /* 首屏快照缺失不影响后面 */ }
+
+  try {
+    idx = await pIdx;
     if (!idx) throw new Error('分片索引读取失败');
-    const r = await fetchJSON('data/refresh.json', null) || {};
+    const r = await pRef || {};
     const stamp = r.updated_at
       ? ' · 采集于 ' + esc(fmtTime(r.updated_at)) + '（' + esc(ageText(r.updated_at)) + '）'
       : '';
-
     buildFilters(idx.facets);
     applyParam();
 
-    let first = true;
-    $('#results').innerHTML = '<div class="empty">正在载入岗位库…</div>';
+    let seenFirst = false;
     await loadJobsStream((recs, loaded, total, meta) => {
-      all = all.concat(recs);
-      if (first) { first = false; }
+      if (loaded === 1) {
+        all = recs.slice();        // 第一片到达：整体替换首屏快照，避免重复
+        seenFirst = true;
+      } else {
+        all = all.concat(recs);
+      }
       const done = loaded >= total;
       const expect = (idx.total || 0).toLocaleString('zh-CN');
       if (!done) {
-        $('#libNote').innerHTML = '已载入 ' + all.length.toLocaleString('zh-CN') + ' / ' +
-          expect + ' 条（' + loaded + '/' + total + ' 片）' + stamp;
+        $('#libNote').innerHTML = '正在载入全部岗位 · 已载入 ' +
+          all.length.toLocaleString('zh-CN') + ' / ' + expect + ' 条' + stamp;
       } else if (meta && !meta.complete) {
-        // 有分片失败：明说"不是完整库"，不拿已载入数冒充总量
         $('#libNote').innerHTML = '已载入 ' + all.length.toLocaleString('zh-CN') +
-          ' 条，索引应有 ' + expect + ' 条（' + meta.fail + ' 片加载失败）' + stamp;
+          ' 条（索引共 ' + expect + ' 条，其中 ' + meta.fail + ' 片未取到）' + stamp;
       } else {
         $('#libNote').innerHTML = '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录' + stamp;
       }
-      renderLoadState(meta, total, loaded);
       shown = PAGE;
       render();
     }, idx);
+    if (!seenFirst) { $('#libNote').innerHTML = '岗位库为空' + stamp; render(); }
   } catch (e) {
-    $('#results').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
-    $('#libNote').textContent = '载入失败';
-    const box = $('#loadState');
-    box.hidden = false;
-    box.className = 'loadstate bad';
-    box.innerHTML = '<strong>数据未能载入。</strong> 这不是空结果，是数据没拿到。' +
-      '请检查网络后 <button type="button" class="linkbtn" id="retryAll">重新载入</button>。';
-    const b = $('#retryAll');
-    if (b) b.addEventListener('click', () => location.reload());
+    if (all.length) {
+      $('#libNote').textContent = '只载入了一部分，全部岗位没能取到，可下拉刷新重试。';
+    } else {
+      $('#results').innerHTML = '<div class="empty">岗位库暂时读不到（' + esc(e.message) +
+        '）。这不是"没有岗位"，请检查网络后 <button type="button" class="linkbtn" id="retryAll">重新载入</button>。</div>';
+      const b = $('#retryAll');
+      if (b) b.addEventListener('click', () => location.reload());
+    }
   }
 })();
-
-/* 分片加载状态条：成功率、失败提示、重试入口。只在有必要时出现，不干扰正常浏览。 */
-function renderLoadState(meta, total, loaded) {
-  const box = $('#loadState');
-  if (!box) return;
-  if (!meta) { box.hidden = true; return; }
-  if (meta.complete) {
-    if (meta.retried > 0) {
-      box.hidden = false;
-      box.className = 'loadstate ok';
-      box.innerHTML = '<span>数据完整（' + meta.ok + '/' + meta.total + ' 片，成功率 ' +
-        meta.rate + '%）。其中 ' + meta.retried + ' 片首次失败后自动重试成功。</span>';
-    } else {
-      box.hidden = true;
-    }
-    return;
-  }
-  const pct = meta.rate;
-  box.hidden = false;
-  box.className = 'loadstate bad';
-  box.innerHTML =
-    '<strong>数据不完整：</strong>' +
-    '<span>已载入 ' + meta.ok + '/' + meta.total + ' 片（成功率 ' + pct + '%），' +
-    meta.fail + ' 片多次重试仍失败。当前列表与筛选结果只覆盖已载入部分，' +
-    '<b>不能代表岗位总量</b>。</span>' +
-    (loaded >= total ? '<button type="button" class="linkbtn" id="retryShard">重新加载失败分片</button>' : '');
-  const b = $('#retryShard');
-  if (b) b.addEventListener('click', async () => {
-    b.disabled = true;
-    b.textContent = '重试中…';
-    const res = await retryFailedShards();
-    all = all.concat(res.records || []);
-    if (res.fixed > 0) {
-      toast('已补回 ' + res.fixed + ' 个分片、' + (res.records || []).length + ' 条记录');
-      render();
-    } else {
-      toast('仍有 ' + res.still + ' 个分片无法加载，请稍后再试');
-    }
-    renderLoadState(shardMeta(), total, total);
-  });
-}
 </script>
 </body>
 </html>

@@ -108,6 +108,12 @@ a.stat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .star:hover{background:none;border:0;color:#d9a406}
 .v-ok{color:var(--ok)}
 .v-wait{color:var(--warn)}
+/* 核验状态四态：官网友好绿、平台中性蓝、下线暖红、打不开灰。
+   颜色之外必须带文字，不能只靠颜色区分（色弱用户也要能读）。 */
+.job .tags .v-ok{background:#e9f5ef;color:#0b6758;border:1px solid #d2e7dc}
+.job .tags .v-mid{background:#f1f5fa;color:#3a577a;border:1px solid #dbe4ef}
+.job .tags .v-off{background:#fbf0ec;color:#a03a20;border:1px solid #efd5cd}
+.job .tags .v-wait{background:#f5f7f6;color:#74857f;border:1px solid #e5eae8}
 
 /* ---------- 筛选 ---------- */
 .filters{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px}
@@ -263,6 +269,17 @@ footer a{color:#7b8f8a}
 .replink a{color:var(--green);font-weight:600}
 
 /* ---------- 分片加载状态 ---------- */
+/* 标签图例：折叠在列表上方，读者想知道某个词什么意思时点开 */
+.legend{margin:0 0 12px;font-size:13px;color:#4b625d;background:#fbfcfb;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.legend summary{cursor:pointer;padding:10px 0;font-weight:650;color:var(--green-d);list-style:none}
+.legend summary::-webkit-details-marker{display:none}
+.legend summary::before{content:"▸ ";color:var(--muted)}
+.legend[open] summary::before{content:"▾ "}
+.legend dl{display:grid;grid-template-columns:88px 1fr;gap:6px 10px;margin:0 0 12px;padding-top:2px;border-top:1px dashed var(--line)}
+.legend dt{font-weight:650;color:#20313a;padding-top:6px}
+.legend dd{margin:0;padding-top:6px;line-height:1.55;color:#5a6f69}
+@media (max-width:520px){.legend dl{grid-template-columns:1fr}.legend dt{padding-top:8px}.legend dd{padding-top:0}}
+
 .loadstate{margin:0 0 12px;padding:10px 14px;border-radius:10px;font-size:13px;line-height:1.6;
   display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .loadstate.ok{background:#eef7f1;border:1px solid #cfe5d9;color:#215a45}

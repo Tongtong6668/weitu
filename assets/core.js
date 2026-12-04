@@ -107,7 +107,7 @@ W.shard = { total: 0, ok: 0, fail: 0, retried: 0, failedFiles: [], complete: tru
 /* 单个分片取数：失败自动重试（默认 3 次，指数退避）。
    重试仍失败则抛出，由调用方记入失败清单——绝不静默当作空数组。 */
 async function fetchShard(file, tries) {
-  const n = tries || 3;
+  const n = tries || 4;
   let last = null;
   for (let i = 0; i < n; i++) {
     try {
@@ -174,7 +174,9 @@ async function loadJobsStream(onPart, idx) {
       if (onPart) onPart(part, loaded, idx.count, shardMeta());
     }
   };
-  await Promise.all([worker(), worker(), worker()]);
+  // 6 路并发：10 片两轮拿完。GitHub Pages 对小站不限并发，本地磁盘缓存也能命中。
+  const lanes = Math.min(6, Math.max(1, queue.length));
+  await Promise.all(Array.from({ length: lanes }, worker));
   emitShard();
   return idx;
 }
@@ -367,9 +369,9 @@ function parseSalary(v) {
   const raw = String(v == null ? '' : v).replace(/^来源标注[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
   // 三态必须分开：面议是公告写了「可谈」，未明确是公告压根没写，两者不能混为一谈
   if (!raw || /^(未披露|未注明|未标明|未提及|暂无|待确认|待定|不详|无|—|-|空)$/.test(raw))
-    return { text: '薪资未明确', kind: 'unknown' };
+    return { text: '公告未写薪资', kind: 'unknown' };
   if (/面议|面谈|详谈|商议|待议|视经验/.test(raw))
-    return { text: '面议', kind: 'negotiable' };
+    return { text: '薪资面议', kind: 'negotiable' };
 
   const pick = s => String(s).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   let lo = '', hi = '', unit = '', m;
@@ -398,7 +400,7 @@ function parseSalary(v) {
   if (!lo && (m = raw.match(/^(\d{4,7})$/))) { lo = pick(+m[1] / 1000); unit = 'k'; }
 
   // 「0-99k」「0-4k」这类是平台占位值，不代表真实区间，按未明确处理
-  if (lo !== '' && Number(lo) === 0) return { text: '薪资未明确', kind: 'unknown' };
+  if (lo !== '' && Number(lo) === 0) return { text: '公告未写薪资', kind: 'unknown' };
   if (!lo) return { text: raw.slice(0, 22), kind: 'src' };
 
   // 13薪 / 14薪 只在原文写明时才带，不推算年终奖
@@ -423,6 +425,42 @@ function salaryChip(v) {
   return '<span class="salary' + cls + '" title="' + tip + '">' + esc(s.text) + '</span>';
 }
 
+/* 标签文案：只保留能一眼看懂的三种信息——学历、岗位性质、核验状态。
+   旧版把来源系统的内部状态（汇总线索待核验/公告未明确/部分字段已核对）直接印在卡片上，
+   读者看不懂，这里统一换成白话，未知的一律不显示而不是显示"未注明"。 */
+function degreeText(j) {
+  const d = String(j.degreeRaw || '').trim();
+  if (!d || d === '不限/未注明' || d === '未注明' || d === '学历待确认') return '学历不限或未写明';
+  return d.replace(/学历$/, '');
+}
+function kindText(j) {
+  const t = String(j.type || '').trim();
+  if (/博士后/.test(t)) return '博士后';
+  if (/实习/.test(t)) return '实习';
+  if (/派遣|劳务/.test(t)) return '劳务派遣';
+  return '';                      // 普通「招聘/正式招聘」是默认情况，不必占一个标签
+}
+function employText(j) {
+  const e = String(j.employment || '').trim();
+  if (!e || /未注明|未明确|待确认|详见|见公告|以单位|^[—-]$/.test(e)) return '';
+  if (/事业编制|纳入编制|有编制|在编/.test(e) && !/未注明/.test(e)) return '事业编制';
+  if (/合同|社招|企业|项目聘用|编外|劳务派遣/.test(e)) return '合同制';
+  return '';
+}
+/* 核验状态：四种，白话，带一句解释 */
+function verifyState(j) {
+  const d = (typeof daysLeft === 'function') ? daysLeft(j.deadline) : null;
+  const v = j.vstat || '';
+  if (d !== null && d < 0) return { text: '已过截止日', cls: 'v-off', tip: '公告写的截止日期已经过去，仅供查历史' };
+  if (v === 'manual' || j.verification === '人工已核验')
+    return { text: '人工已核验', cls: 'v-ok', tip: '管理员点开原文确认过这条还在招' };
+  if (v === 'closed') return { text: '原公告已下线', cls: 'v-off', tip: '打开原文时，页面写着已下线，或者链接已经失效' };
+  if (v === 'open_official') return { text: '官网可查', cls: 'v-ok', tip: '已打开单位官网原文，页面还在，并且能看到这条岗位' };
+  if (v === 'open_platform') return { text: '平台在架', cls: 'v-mid', tip: '招聘平台页面还能打开且有这条岗位，但不是单位官网，未经招聘方确认' };
+  if (v === 'antibot') return { text: '平台限制核查', cls: 'v-wait', tip: '这个平台拦住了自动访问（返回的是验证页），机器读不到内容，只能点开人工确认' };
+  if (v === 'unknown') return { text: '打不开', cls: 'v-wait', tip: '原文要登录或用脚本才能显示，我们读不到内容，建议点开自己看一眼' };
+  return { text: '待核验', cls: 'v-wait', tip: '这条还没打开过原文' };
+}
 function jobCard(j) {
   const on = isSaved(j.id) ? '1' : '0';
   const dl = j.deadline ? (() => {
@@ -432,8 +470,7 @@ function jobCard(j) {
     if (d <= 7) return '<span class="dl"><b>剩 ' + d + ' 天</b> · ' + esc(j.deadline) + '</span>';
     return '<span class="dl">截止 ' + esc(j.deadline) + '</span>';
   })() : '<span class="dl">截止日期以原公告为准</span>';
-  const vOk = j.verification === '官方已核对' || j.verification === '人工已核验';
-  const vClass = vOk ? 'v-ok' : 'v-wait';
+  const st = verifyState(j);
   const orgLine = [j.org, j.city || j.province].filter(Boolean).join(' · ') || '单位待确认';
   return '<article class="job" data-id="' + esc(j.id) + '">' +
     '<button class="star" data-star="' + esc(j.id) + '" data-on="' + on + '" title="收藏" aria-label="收藏">' +
@@ -442,11 +479,10 @@ function jobCard(j) {
     '<h3>' + esc(j.title) + '</h3>' +
     '<div class="orgline">' + esc(orgLine) + salaryChip(j.salary) + '</div>' +
     '<div class="tags">' +
-    '<span>' + esc(j.degreeRaw || '学历待确认') + '</span>' +
-    '<span>' + esc(j.type || '类型待确认') + '</span>' +
-    '<span>' + esc(!j.employment || j.employment === '待确认' ? '用工性质未注明' : j.employment.slice(0, 20)) + '</span>' +
-    '<span class="' + vClass + '">' + esc(j.verification || '未核验') + '</span>' +
-    (j.isLead ? '<span>自动采集线索</span>' : '') +
+    '<span>' + esc(degreeText(j)) + '</span>' +
+    (kindText(j) ? '<span>' + esc(kindText(j)) + '</span>' : '') +
+    (employText(j) ? '<span title="公告写明的用工形式">' + esc(employText(j)) + '</span>' : '') +
+    '<span class="' + st.cls + '" title="' + esc(st.tip) + '">' + esc(st.text) + '</span>' +
     (j._matchVia && $('#majorNote') && $('#majorNote').checked
       ? '<span class="matchvia" title="专业匹配不代表招聘方最终审核结论">' + esc(j._matchVia) + '</span>' : '') +
     '</div>' +

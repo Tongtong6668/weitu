@@ -144,13 +144,16 @@ jobs:
           python scripts/med_deep.py 200 2>&1 | tee -a logs/step-med-deep.log \
             || python scripts/med_deep.py 200 2>&1 | tee -a logs/step-med-deep.log
 
-      - name: 机器核验有截止日岗位
+      # 全库核验：每轮 4000 条、最久未验的优先，一天两轮即可覆盖全部收录岗位。
+      # 目的是回答"这条还在不在招"，所以必须打开原文，而不是只看自己库里的字段。
+      - name: 全库核验在招状态
         id: s_verify
         continue-on-error: true
+        timeout-minutes: 30
         run: |
           set -o pipefail
-          python scripts/verify_jobs.py --limit 120 2>&1 | tee -a logs/step-verify.log \
-            || python scripts/verify_jobs.py --limit 120 2>&1 | tee -a logs/step-verify.log
+          python scripts/verify_jobs.py --all --limit 4000 2>&1 | tee -a logs/step-verify.log \
+            || python scripts/verify_jobs.py --all --limit 1500 2>&1 | tee -a logs/step-verify.log
 
       - name: 汇总来源采集状态
         id: s_status
@@ -205,7 +208,9 @@ jobs:
               if st.get("unknown_deadline", 0) > st.get("cumulative", 0):
                   errs.append("截止未知数大于累计数，口径异常")
               if st.get("verified_open", 0) > st.get("cumulative", 0):
-                  errs.append("已核验在招数大于累计数，口径异常")
+                  errs.append("核验在招数大于累计数，口径异常")
+              if (st.get("live_official", 0) + st.get("live_platform", 0)) > st.get("cumulative", 0):
+                  errs.append("官网+平台在架数大于累计数，口径异常")
           except Exception as e:
               errs.append("home.json 不可读: %s" % e)
           if errs:

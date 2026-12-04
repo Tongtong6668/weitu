@@ -244,9 +244,16 @@ async function openPack(name){
   const r = await fetch('data/admin/' + name, {cache:'no-store'});
   if(!r.ok) throw new Error('读取 ' + name + ' 失败（HTTP ' + r.status + '）');
   const blob = await r.json();
-  const pt = await crypto.subtle.decrypt(
+  let pt = await crypto.subtle.decrypt(
     {name:'AES-GCM', iv:b64buf(blob.iv), additionalData:new TextEncoder().encode(name)},
     KEY, b64buf(blob.ct));
+  // v2 起密文里是 gzip 压缩过的 JSON（全库核验 8846 条，不压缩要下 5 MB）
+  if(blob.zip === 'gzip'){
+    if(typeof DecompressionStream === 'undefined'){
+      throw new Error('当前浏览器不支持解压（DecompressionStream），请用新版 Chrome / Edge / Safari 打开');
+    }
+    pt = await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
   return JSON.parse(new TextDecoder().decode(pt));
 }
 
@@ -565,16 +572,18 @@ function renderVerifySum(){
   const items = VER.items || [];
   let manual = 0;
   items.forEach(x => { if(markOf(x.id) === 'verified') manual++; });
-  const c = {verified:0, unverified:0};
-  items.forEach(x => { if(x.result === 'verified') c.verified++; else c.unverified++; });
+  const c = {open_official:0, open_platform:0, closed:0, unknown:0};
+  items.forEach(x => { if(c[x.result] !== undefined) c[x.result]++; });
   const dl = items.filter(x => x.checks && x.checks.deadlineConfirmed === false).length;
   const cell = (v, l) => '<div><b>' + esc(String(v)) + '</b><span>' + esc(l) + '</span></div>';
   $('#vsum').innerHTML =
-    cell(items.length, '核验记录总数') + cell(c.verified, '官网已命中标题') +
-    cell(c.unverified, '尚未核验通过') + cell(manual, '人工标注已核验') + cell(dl, '截止日与原文不符');
+    cell(items.length, '核验记录总数') + cell(c.open_official, '官网可查') +
+    cell(c.open_platform, '平台在架') + cell(c.closed, '原文已下线') +
+    cell(c.unknown, '打不开') + cell(manual, '人工标注已核验');
   $('#vnote').textContent = '核验时间 ' + fmt(VER.updated) +
-    '｜判定依据：官网域名 + HTTP 200 + 标题命中 + 原文截止日比对。只有四项都过才算已验证；' +
-    '人工标注是你本人确认过的那部分，单独计数，不与机器核验混算。';
+    '｜判定依据：打开原文链接，看 HTTP 状态、是否官方域名、正文能否看到岗位名、页面有没有写已下线。' +
+    '「官网可查」是单位官网原文；「平台在架」只是招聘平台页面还挂着，未经招聘方确认；' +
+    '「打不开」是超时、403 或需要脚本渲染，读不到内容就不下结论。';
 }
 
 function vfilter(){
@@ -583,7 +592,8 @@ function vfilter(){
   const dlOnly = $('#vdl').checked;
   return (VER.items || []).filter(x => {
     const mv = markOf(x.id);
-    const eff = mv === 'verified' ? 'verified' : (x.result || 'unverified');
+    const okX = x.result === 'open_official' || x.result === 'open_platform' || x.result === 'verified';
+    const eff = mv === 'verified' ? 'verified' : (okX ? 'verified' : 'unverified');
     if(res === 'verified' && eff !== 'verified') return false;
     if(res === 'unverified' && eff === 'verified') return false;
     if(dlOnly && !(x.checks && x.checks.deadlineConfirmed === false)) return false;
@@ -608,7 +618,9 @@ function renderVerify(){
   $('#vbody').innerHTML = page.map((x, i) => {
     const ck = x.checks || {};
     const mv = markOf(x.id);
-    const ok = x.result === 'verified';
+    const ok = x.result === 'open_official' || x.result === 'open_platform' || x.result === 'verified';
+    const label = ({ open_official: '官网可查', open_platform: '平台在架', closed: '原文已下线',
+                     unknown: '打不开', verified: '已验证（旧）', unverified: '未验证（旧）' })[x.result] || '未核验';
     const effOk = ok || mv === 'verified';
     const dlState = ck.deadlineConfirmed === true ? '<span class="st2 ok">一致</span>'
       : ck.deadlineConfirmed === false ? '<span class="st2 fail">不符</span>'
@@ -618,12 +630,12 @@ function renderVerify(){
       : '<span class="u">—</span>';
     const titleTag = ck.titleHit ? '<span class="st2 ok">命中</span>' : '<span class="st2 warn">未命中</span>';
     const dls = (ck.deadlinesInBody || []).join('、');
+    const machTag = '<span class="st2 ' + (ok ? 'ok' : 'wait') + '">' + esc(label) + '</span>';
     const resCell = mv === 'verified'
-      ? '<span class="st2 ok">人工已核验</span><div class="u">机器判定：' + (ok ? '已验证' : '未验证') + '</div>'
+      ? '<span class="st2 ok">人工已核验</span><div class="u">机器：' + esc(label) + '</div>'
       : mv === 'unverified'
-        ? '<span class="st2 wait">人工标为未核验</span><div class="u">机器判定：' + (ok ? '已验证' : '未验证') + '</div>'
-        : (ok ? '<span class="st2 ok">已验证</span>' : '<span class="st2 wait">未验证</span>') +
-          '<div class="u">' + esc((x.reason || '').slice(0, 26)) + '</div>';
+        ? '<span class="st2 wait">人工标为未核验</span><div class="u">机器：' + esc(label) + '</div>'
+        : machTag + '<div class="u">' + esc((x.reason || '').slice(0, 26)) + '</div>';
     return '<tr class="row" data-i="' + (VPAGE * VPER + i) + '" data-id="' + esc(x.id || '') + '">' +
       '<td><input type="checkbox" class="vck" data-id="' + esc(x.id || '') + '"' +
         (VSEL.has(x.id) ? ' checked' : '') + '></td>' +
