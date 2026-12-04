@@ -341,12 +341,13 @@ function icon(name, size) {
     (ICON[name] || ICON.briefcase) + '</svg>';
 }
 
-/* ---------------- 八大来源分类 ---------------- */
+/* ---------------- 九大来源分类（院校官网单独一类，2026-12-05 童哥定的口径） ---------------- */
 const GROUPS = [
   { k: 'cdc', n: '疾控与公共卫生', ic: 'shield' },
   { k: 'gov', n: '政府与事业单位', ic: 'building' },
   { k: 'hospital', n: '医院与医疗机构', ic: 'hospital' },
   { k: 'academic', n: '高校与科研院所', ic: 'cap' },
+  { k: 'school', n: '院校官网', ic: 'cap' },
   { k: 'industry', n: '医药与健康企业', ic: 'pill' },
   { k: 'global', n: '国际组织与公益', ic: 'globe' },
   { k: 'platform', n: '招聘平台与公众号', ic: 'bag' },
@@ -641,7 +642,10 @@ function verifyState(j) {
 }
 /* 薪资在字段行里只给值和颜色：数值绿、面议琥珀、原文没写灰虚。
    不再做成胶囊，避免「薪资：」标签旁边又套一层边框，读者看着像两个东西。 */
-function payValue(v) {
+function payValue(v, view) {
+  // view 是构建时给的替代文案：页面由 JS 渲染（校招系统、招聘平台），
+  // 静态抓不到薪资块，不能写「公告未写薪资」——那是在替公告下结论。
+  if (view) return '<b class="p-src" title="该页面正文由脚本加载，本站读不到薪资栏；请点开原文核对">' + esc(view) + '</b>';
   const s = parseSalary(v);
   const cls = s.kind === 'num' ? 'p-num' : (s.kind === 'negotiable' ? 'p-neg' : (s.kind === 'unknown' ? 'p-unk' : 'p-src'));
   const tip = s.kind === 'unknown' ? '原公告没有标注薪资，不是本站漏填'
@@ -686,7 +690,7 @@ function jobCard(j) {
     '<div class="specs">' +
       '<div class="sp"><i>学历</i><b>' + esc(degreeText(j)) + '</b></div>' +
       '<div class="sp"><i>编制</i><b' + (emp ? '' : ' class="p-unk"') + '>' + esc(emp || '未写明') + '</b></div>' +
-      '<div class="sp"><i>薪资</i>' + payValue(j.salary) + '</div>' +
+      '<div class="sp"><i>薪资</i>' + payValue(j.salary, j.salaryView) + '</div>' +
       '<div class="sp"><i>截止</i>' + deadlineCell(j) + '</div>' +
     '</div>' +
     majorRow(j) +

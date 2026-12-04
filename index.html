@@ -26,7 +26,7 @@
 
 <header>
   <nav>
-    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途 WEITU · 公共卫生职业导航" width="139" height="44"></a>
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途 WEITU · 公共卫生职业导航" width="139" height="44"></a><span class="brandtag">公卫人专属的职业导航</span>
     <div class="navlinks">
       <a href="index.html">首页</a>
       <a href="jobs.html">找岗位</a>
@@ -75,20 +75,6 @@
   <section class="sect">
     <div class="secthead"><h2>探索职业方向</h2></div>
     <div class="dirs" id="dirs"></div>
-  </section>
-
-  <section class="sect">
-    <div class="secthead">
-      <h2>全国医学高校</h2>
-      <a class="more" href="med.html">进入院校库 ›</a>
-    </div>
-    <a class="medbanner" href="med.html">
-      <div>
-        <b id="medTotal">—</b>
-        <span>所医学相关院校 · <b id="medProv">—</b> 个省级行政区 · <b id="medCollege">—</b> 个学院官网入口</span>
-      </div>
-      <span class="mbgo">按省份 / 学院类型筛选 ›</span>
-    </a>
   </section>
 
   <section class="sect">
@@ -207,15 +193,9 @@ $('#searchForm').addEventListener('submit',e=>{
 
 async function paint(){
   try{
-    // 首页只读预算好的统计与首屏卡片（约 6 KB），不再下载整库
-    const [H, MI] = await Promise.all([
-      loadHome(), fetchJSON('data/med/index.json', {})
-    ]);
-    if (MI && MI.total) {
-      $('#medTotal').textContent = MI.total;
-      $('#medProv').textContent = Object.keys(MI.provinces || {}).length;
-      $('#medCollege').textContent = MI.college || 0;
-    }
+    // 首页只读预算好的统计与首屏卡片（约 6 KB），不再下载整库；
+    // 院校库不再在首页单独占一块，统一进「求职导航」的来源清单
+    const H = await loadHome();
     const st=H.stats||{}, r=H.refresh||{};
     // 口径必须与 data/home.json 的字段名一一对应，禁止跨字段复用
     $('#stTotal').textContent=(st.cumulative||0).toLocaleString('zh-CN'); // 累计收录量

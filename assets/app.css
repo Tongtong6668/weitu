@@ -33,6 +33,9 @@ nav{max-width:1120px;margin:auto;padding:12px 20px;display:flex;align-items:cent
 .mark{display:grid;place-items:center;width:32px;height:32px;background:var(--green);color:#fff;border-radius:9px;font-size:21px;line-height:1}
 .brand img{display:block;height:44px;width:auto;max-width:100%}
 .brand small{font-size:9.5px;letter-spacing:1.6px;color:var(--muted);display:block;line-height:1.3;font-weight:600}
+/* 品牌副标识：一句话说明站是干什么的，跟 logo 用竖线隔开，别抢导航 */
+.brandtag{font-size:13px;font-weight:600;color:#476460;letter-spacing:.01em;white-space:nowrap;
+  padding-left:14px;margin-left:2px;border-left:1px solid var(--line);line-height:1.5}
 .navlinks{display:flex;gap:4px;margin-left:auto;align-items:center}
 .navlinks a{padding:8px 14px;border-radius:9px;color:#3c5551;font-size:14.5px;font-weight:600}
 .navlinks a:hover{background:#eef7f1;text-decoration:none}
@@ -238,6 +241,7 @@ footer a{color:#7b8f8a}
   .srcgrid{grid-template-columns:1fr}
   nav{padding:10px 16px;gap:12px}
   .brand img{height:36px}
+  .brandtag{font-size:11.5px;padding-left:10px}
   .navlinks{display:none}
   main{padding:14px 16px 74px}
   .hero{padding:24px 18px 20px;border-radius:14px}
@@ -295,12 +299,6 @@ footer a{color:#7b8f8a}
 .tabs button{font-size:12.5px;padding:6px 11px}
 @media (max-width:640px){.ugrid{grid-template-columns:1fr}.provbar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
   .provbar button{flex:none}}
-.medbanner{display:flex;align-items:center;gap:14px;justify-content:space-between;background:#fff;border:1px solid var(--line);
-  border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow);color:inherit;flex-wrap:wrap}
-.medbanner:hover{border-color:var(--green);text-decoration:none;background:#fbfdfc}
-.medbanner b{font-size:24px;color:var(--green);font-weight:750}
-.medbanner span{font-size:13.5px;color:var(--muted)}
-.medbanner .mbgo{font-size:13px;color:var(--green);font-weight:650;white-space:nowrap}
 .replink{font-size:12.5px;color:var(--muted);margin:0 0 10px}
 .replink a{color:var(--green);font-weight:600}
 

@@ -24,7 +24,7 @@
 
 <header>
   <nav>
-    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途 WEITU · 公共卫生职业导航" width="139" height="44"></a>
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途 WEITU · 公共卫生职业导航" width="139" height="44"></a><span class="brandtag">公卫人专属的职业导航</span>
     <div class="navlinks">
       <a href="index.html">首页</a>
       <a href="jobs.html">找岗位</a>
@@ -42,7 +42,7 @@
   </div>
 
   <p class="notice" style="margin:0 0 14px">
-    按职能划分为八类。标注「官方网址已核验」的入口已实际访问并核对页面标题；标注「官网入口（自动核验受限）」的站点真实存在但拒绝自动化访问；
+    按职能划分为九类，其中「院校官网」收录各医学高校的官网、人事处与学院招聘入口。标注「官方网址已核验」的入口已实际访问并核对页面标题；标注「官网入口（自动核验受限）」的站点真实存在但拒绝自动化访问；
     其余为检索入口，打开的是搜索页，不冒充官方原文。未经查阅原文的岗位不会标记为已核验。
   </p>
 
@@ -52,6 +52,11 @@
   </p>
 
   <div class="groups" id="groups"></div>
+
+  <p class="pubstate" style="margin-top:0">
+    院校官网这一类只是入口清单里的一项；要按省份、办学层次、公卫学院逐校看招聘公告，
+    用 <a href="med.html">院校库</a>（按省份、办学层次、公卫学院逐校筛选）。
+  </p>
 
   <div class="filters" style="padding:12px">
     <div class="fields">
@@ -103,7 +108,7 @@ function linkNote(r) {
 function badgeClass(r) {
   if (r.origin === 'overseas') return 'ov';
   if (r.badge === '公众号待核验') return 'warn';
-  if (r.badge === '高校官网入口') return 'site';
+  if (r.badge === '高校官网入口' || r.badge === '院校官网' || r.badge === '官网入口') return 'site';
   return '';
 }
 
@@ -146,7 +151,7 @@ function card(r) {
     '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="primary" ' +
     'style="background:var(--green);color:#fff;border-color:var(--green)">' + (r.url ? '访问官网 ↗' : '检索来源 ↗') + '</a>' +
     (n > 0
-      ? '<a href="jobs.html?src=' + encodeURIComponent(r.name) + '"><button type="button">查看收录岗位</button></a>'
+      ? '<a href="jobs.html?' + (r.group === 'school' ? 'q=' : 'src=') + encodeURIComponent(r.name) + '"><button type="button">查看收录岗位</button></a>'
       : '<button type="button" disabled>暂无收录</button>') +
     '<button type="button" data-copy="' + idx + '" title="复制检索词">复制</button>' +
     '</div></div>';
