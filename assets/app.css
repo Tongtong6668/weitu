@@ -31,6 +31,7 @@ nav{max-width:1120px;margin:auto;padding:12px 20px;display:flex;align-items:cent
 .brand{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;letter-spacing:.5px;color:var(--ink)}
 .brand:hover{text-decoration:none}
 .mark{display:grid;place-items:center;width:32px;height:32px;background:var(--green);color:#fff;border-radius:9px;font-size:21px;line-height:1}
+.brand img{display:block;height:44px;width:auto;max-width:100%}
 .brand small{font-size:9.5px;letter-spacing:1.6px;color:var(--muted);display:block;line-height:1.3;font-weight:600}
 .navlinks{display:flex;gap:4px;margin-left:auto;align-items:center}
 .navlinks a{padding:8px 14px;border-radius:9px;color:#3c5551;font-size:14.5px;font-weight:600}
@@ -192,6 +193,7 @@ footer a{color:#7b8f8a}
   .dirs{grid-template-columns:repeat(2,1fr)}
   .srcgrid{grid-template-columns:1fr}
   nav{padding:10px 16px;gap:12px}
+  .brand img{height:36px}
   .navlinks{display:none}
   main{padding:14px 16px 74px}
   .hero{padding:24px 18px 20px;border-radius:14px}
