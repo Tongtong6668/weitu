@@ -67,11 +67,16 @@ function ageText(v) {
   if (h < 24) return h + ' 小时前';
   return Math.round(h / 24) + ' 天前';
 }
+/* 截止天数按日历日算：今天截止 = 0（还能报），明天 = 1。
+   旧版用 23:59:59 + ceil，会把今天截止算成「剩 1 天」、把昨天截止算成 0，
+   与后端 build_home.py 的 (end.date - today).days 差一天，前后端排序会打架。 */
 function daysLeft(dl) {
   if (!dl) return null;
-  const end = new Date(dl + 'T23:59:59');
+  const end = new Date(String(dl).slice(0, 10) + 'T00:00:00');
   if (isNaN(end)) return null;
-  return Math.ceil((end - Date.now()) / 86400000);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((end - today) / 86400000);
 }
 
 /* ---------------- 数据加载 ---------------- */
@@ -372,6 +377,10 @@ function parseSalary(v) {
     return { text: '公告未写薪资', kind: 'unknown' };
   if (/面议|面谈|详谈|商议|待议|视经验/.test(raw))
     return { text: '薪资面议', kind: 'negotiable' };
+  // 日薪/时薪不折成月薪：200元/天 按 21.75 天折算是我们的假设，不是公告口径，
+  // 这类只把原文抄上去，交给读者自己判断。
+  if (/(?:\/\s*(?:天|日|时|小时))|日薪|时薪|按天|按小时/.test(raw))
+    return { text: raw.slice(0, 22), kind: 'src' };
 
   const pick = s => String(s).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
   let lo = '', hi = '', unit = '', m;
@@ -390,14 +399,15 @@ function parseSalary(v) {
   }
   // 8000-12000元/月
   if (!lo && (m = raw.match(/(\d{4,7})\s*[-~至到]\s*(\d{4,7})\s*(?:元|块)?/))) {
-    lo = pick(+m[1] / 1000); hi = pick(+m[2] / 1000); unit = 'k';
+    // 元折成千：15.001 这种要收回 15，别把 15001 除以 1000 的小数尾巴带上卡片
+    lo = pick(Math.round(+m[1] / 100) / 10); hi = pick(Math.round(+m[2] / 100) / 10); unit = 'k';
   }
   // 单个 k
   if (!lo && (m = raw.match(/(\d+(?:\.\d+)?)\s*(k|K|千)/))) { lo = pick(m[1]); unit = 'k'; }
   // 单个元：只要四位数以上，避免把 200元/天 的日薪折成 0.2k
-  if (!lo && (m = raw.match(/(\d{4,7})\s*(?:元|块)/))) { lo = pick(+m[1] / 1000); unit = 'k'; }
+  if (!lo && (m = raw.match(/(\d{4,7})\s*(?:元|块)/))) { lo = pick(Math.round(+m[1] / 100) / 10); unit = 'k'; }
   // 裸数字 2000 / 6000：来源表里直接写月薪金额
-  if (!lo && (m = raw.match(/^(\d{4,7})$/))) { lo = pick(+m[1] / 1000); unit = 'k'; }
+  if (!lo && (m = raw.match(/^(\d{4,7})$/))) { lo = pick(Math.round(+m[1] / 100) / 10); unit = 'k'; }
 
   // 「0-99k」「0-4k」这类是平台占位值，不代表真实区间，按未明确处理
   if (lo !== '' && Number(lo) === 0) return { text: '公告未写薪资', kind: 'unknown' };
@@ -425,12 +435,170 @@ function salaryChip(v) {
   return '<span class="salary' + cls + '" title="' + tip + '">' + esc(s.text) + '</span>';
 }
 
-/* 标签文案：只保留能一眼看懂的三种信息——学历、岗位性质、核验状态。
-   旧版把来源系统的内部状态（汇总线索待核验/公告未明确/部分字段已核对）直接印在卡片上，
-   读者看不懂，这里统一换成白话，未知的一律不显示而不是显示"未注明"。 */
+/* ---------------- 专业方向 ----------------
+   公告里的专业写法是两套混着来的：
+     1) 学科代码 —— 100401 流行病与卫生统计学、1053 公共卫生（专硕）、100400 公卫学硕、120402 卫管
+     2) 自由文字 —— 「公共卫生与预防医学」「公卫相关」「以JD为准」
+   代码能精确到二级学科与学硕/专硕，文字只能归大类。所以两者分开：
+   文本只写「公共卫生与预防医学」而没有代码的，只标「公卫大类」，不硬猜成 1053 或 1004。
+   注意同一串数字在两套目录里含义不同：100401 研究生是流统，本科带 K 的是预防医学专业，
+   100403TK 是妇幼保健医学、100404TK 是卫生监督 —— 带 K/TK 的一律按本科目录解释。 */
+const MAJOR_CODES = {
+  '1001': ['基础医学', 'med'],
+  '1002': ['临床医学（学硕）', 'med'],
+  '1003': ['口腔医学', 'med'],
+  '1004': ['公卫学硕 1004', 'gw_xs'],
+  '100400': ['公卫学硕 100400', 'gw_xs'],
+  '1005': ['中医学', 'med'],
+  '1006': ['中西医结合', 'med'],
+  '1007': ['药学（学硕）', 'med'],
+  '1008': ['中药学', 'med'],
+  '1010': ['医学技术', 'med'],
+  '1011': ['护理学', 'med'],
+  '1051': ['临床医学（专硕）', 'med'],
+  '1052': ['口腔医学（专硕）', 'med'],
+  '1053': ['公卫专硕 1053', 'gw_zs'],
+  '105300': ['公卫专硕 1053', 'gw_zs'],
+  '1054': ['护理（专硕）', 'med'],
+  '1055': ['药学（专硕）', 'med'],
+  '100401': ['流统 100401', 'gw_lt'],
+  '077901': ['流统 077901', 'gw_lt'],
+  '100402': ['劳环 100402', 'gw_lh'],
+  '100403': ['营养 100403', 'gw_yy'],
+  '100404': ['儿少妇幼 100404', 'gw_es'],
+  '100405': ['毒理 100405', 'gw_dl'],
+  '100406': ['军事预防 100406', 'gw'],
+  '120402': ['卫管 120402', 'gw_gl'],
+  '0714': ['统计学', 'stat'],
+  '071400': ['统计学', 'stat'],
+  '0252': ['应用统计', 'stat'],
+  '0831': ['生物医学工程', 'other'],
+  '0836': ['生物工程', 'other'],
+  '0710': ['生物学', 'other'],
+  '0303': ['社会学', 'other']
+};
+/* 本科专业目录（代码 + K/TK 后缀），与研究生目录分开，避免把 100401K 当成流统 */
+const BACHELOR_CODES = {
+  '100401': '预防医学（本科）',
+  '100403': '妇幼保健医学（本科）',
+  '100404': '卫生监督（本科）',
+  '100201': '临床医学（本科）'
+};
+const CODE_RE = /(?<![0-9A-Za-z])(?:A)?(\d{6}|\d{4})(K|TK)?(?![0-9])/g;
+/* 文字规则按「越具体越先」排序：写「劳动卫生与环境卫生学」的不要只归到公卫大类 */
+const MAJOR_TEXT = [
+  [/流行病与卫生统计|流行病学|流统|卫生统计/, '流统', 'gw_lt'],
+  [/劳动卫生|职业卫生|环境卫生/, '劳环', 'gw_lh'],
+  [/营养与食品卫生|食品卫生|营养学|营养/, '营养卫生', 'gw_yy'],
+  [/儿少卫生|妇幼保健|少儿卫生|儿童保健/, '儿少妇幼', 'gw_es'],
+  [/卫生毒理|毒理学/, '毒理', 'gw_dl'],
+  [/社会医学与卫生事业管理|卫生事业管理|卫生管理/, '卫管', 'gw_gl'],
+  [/公共卫生与预防医学|预防医学|公共卫生|公卫/, '公卫大类', 'gw'],
+  [/卫生检验|检验检疫/, '卫生检验', 'gw'],
+  [/临床医学|内科学|外科学|全科医学|影像|麻醉/, '临床医学', 'med'],
+  [/护理|助产/, '护理', 'med'],
+  [/药学|药物制剂|临床药学|药理/, '药学', 'med'],
+  [/医学检验|康复治疗|医学技术|口腔/, '医学技术', 'med'],
+  [/基础医学|生物医学/, '基础医学', 'med'],
+  [/中医|中药|针灸|中西医/, '中医中药', 'med'],
+  [/统计学|生物统计|数据科学|大数据/, '统计', 'stat'],
+  [/管理学|经济学|公共管理/, '管理经济', 'other']
+];
+const MAJOR_NONE = /^(?:未披露|未注明|未标明|未明确|未提及|暂无|待确认|待定|不详|无|—|-|空)?$/;
+const MAJOR_VAGUE = /未披露|未注明|未标明|未明确|未提及|暂无|待确认|待定|不详|见职位页|详见|以JD|以公告|以岗位|核对原文/;
+
+/* 返回 {chips:[{t,g}], groups:[...], raw:'原文前 160 字'} */
+function majorTags(j) {
+  if (j._mt) return j._mt;
+  const raw = String(j.major || '').trim().replace(/\s+/g, ' ');
+  const text = raw + ' ' + String(j.title || '');
+  const chips = [], groups = [], seen = {};
+  const push = (t, g) => {
+    if (seen[t]) return;
+    seen[t] = 1; chips.push({ t: t, g: g });
+    if (groups.indexOf(g) < 0) groups.push(g);
+  };
+
+  // 1) 先认学科代码（最多留 6 个，卡片只显示前两个）
+  CODE_RE.lastIndex = 0;
+  let m, n = 0;
+  while ((m = CODE_RE.exec(text)) && n < 6) {
+    const code = m[1], k = m[2] || '';
+    if (k && BACHELOR_CODES[code]) { push(BACHELOR_CODES[code], 'gw'); n++; continue; }
+    const hit = MAJOR_CODES[code];
+    if (hit) { push(hit[0], hit[1]); n++; }
+  }
+
+  // 2) 一个代码都没认到时，才用文字归类（只取一条，不叠加）
+  if (!chips.length) {
+    const pro = /公共卫生|预防医学|公卫|流行病|劳动卫生|职业卫生|儿少卫生|妇幼保健|卫生毒理/;
+    const multi = (raw.match(/公共卫生|预防医学|临床医学|基础医学|药学|护理|医学检验|检验|统计学|营养学|健康管理|流行病学|劳动卫生|环境卫生|妇幼保健|卫生毒理/g) || []).length;
+    const vague = /相关|等专业|以JD|详见|以公告|以岗位|以招聘|为准/.test(raw);
+    // 采集器自己写的占位串（「专业未披露，请核对原文；不能据此认定公卫可报」）不是专业信息，
+    // 里面虽然带着「公卫」两个字，也不能归进公卫大类，否则等于替招聘方扩大了报名范围
+    const placeholder = /专业未披露|请核对原文|不能据此认定|专业未分类|专业未填|专业待核|见职位页|详见链接|详见岗位描述|详见职位详情|以岗位条件表为准/;
+    if (!raw || MAJOR_NONE.test(raw)) push('专业未写明', 'none');
+    else if (/不限专业|专业不限|专业无限制|^不限$/.test(raw)) push('不限专业', 'any');
+    else if (placeholder.test(raw)) push('专业待核对', 'none');
+    // 公告写「A/B/C/公共卫生等相关专业」时，实为多专业并列，不是只招营养或只招流统，
+    // 这类统一标「公卫相关（多专业）」并计入公卫大类，避免被第一个命中的细分词带偏
+    else if (pro.test(raw) && (multi >= 2 || vague)) push('公卫相关（多专业）', 'gw');
+    else {
+      for (let i = 0; i < MAJOR_TEXT.length; i++) {
+        if (MAJOR_TEXT[i][0].test(raw)) { push(MAJOR_TEXT[i][1], MAJOR_TEXT[i][2]); break; }
+      }
+      // 一段里没有任何可识别的专业名（多为采集时串进正文的 JD 段落），一律写未写明，不硬猜
+      if (!chips.length) push('专业未写明', 'none');
+    }
+  }
+  j._mt = { chips: chips, groups: groups, raw: raw.slice(0, 160) };
+  return j._mt;
+}
+
+/* 筛选用：gw 是大类，包含所有以 gw 开头的细分 */
+function majorHit(j, key) {
+  const t = majorTags(j);
+  if (!key) return true;
+  if (key === 'gw') return t.groups.some(g => g.indexOf('gw') === 0);
+  return t.groups.indexOf(key) > -1;
+}
+
+/* 筛选下拉固定顺序：公卫系在前，其他医学在后，未写明垫底 */
+const MAJOR_GROUPS = [
+  ['gw', '公共卫生与预防医学（全部）'],
+  ['gw_xs', '公卫学硕 1004 / 100400'],
+  ['gw_zs', '公卫专硕 1053'],
+  ['gw_lt', '流行病与卫生统计 100401'],
+  ['gw_lh', '劳动卫生与环境卫生 100402'],
+  ['gw_yy', '营养与食品卫生 100403'],
+  ['gw_es', '儿少卫生与妇幼保健 100404'],
+  ['gw_dl', '卫生毒理学 100405'],
+  ['gw_gl', '社会医学与卫生事业管理 120402'],
+  ['med', '其他医学类（临床/基础/药学/护理/医技/中医）'],
+  ['stat', '统计与数据科学'],
+  ['other', '非医学专业（管理/经济/生物等）'],
+  ['any', '不限专业'],
+  ['none', '专业未写明']
+];
+
+/* 卡片上的专业短标：超过 2 个折叠成 +N */
+function majorRow(j) {
+  const t = majorTags(j);
+  const show = t.chips.slice(0, 2);
+  const more = t.chips.length - show.length;
+  const tip = t.raw ? '公告原文专业要求：' + t.raw : '公告未写专业要求';
+  return '<div class="majors"><i>专业</i>' +
+    show.map(c => '<span class="m-' + c.g + '" title="' + esc(tip) + '">' + esc(c.t) + '</span>').join('') +
+    (more > 0 ? '<span class="m-more" title="' + esc(tip) + '">+' + more + '</span>' : '') +
+    '</div>';
+}
+
+/* 学历：卡片按「学历：硕士及以上」这种固定字段行展示，值只留最短那一截；
+   未知写「未写明」而不是编一个默认值。 */
 function degreeText(j) {
   let d = String(j.degreeRaw || '').trim().replace(/学历$/, '');
-  if (!d || /^(不限|未注明|学历不限|不限\/未注明|学历待确认)$/.test(d)) return '学历不限或未写明';
+  if (!d || /^(不限|未注明|学历不限|不限\/未注明|学历待确认)$/.test(d)) return '未写明';
+  if (/^(不限学历|学历不限|不限)$/.test(d)) return '不限';
   // 来源表里常把整句要求塞进这一格（"硕士研究生（全日制…不超过38周岁）"），
   // 卡片上只要最短那一截，后面那句长限定留给原文。
   d = d.replace(/^(全日制|统招|国民教育|正规|普通高校)/, '');
@@ -471,32 +639,65 @@ function verifyState(j) {
   if (v === 'unknown') return { text: '打不开', cls: 'v-wait', tip: '原文要登录或用脚本才能显示，我们读不到内容，建议点开自己看一眼' };
   return { text: '待核验', cls: 'v-wait', tip: '这条还没打开过原文' };
 }
+/* 薪资在字段行里只给值和颜色：数值绿、面议琥珀、原文没写灰虚。
+   不再做成胶囊，避免「薪资：」标签旁边又套一层边框，读者看着像两个东西。 */
+function payValue(v) {
+  const s = parseSalary(v);
+  const cls = s.kind === 'num' ? 'p-num' : (s.kind === 'negotiable' ? 'p-neg' : (s.kind === 'unknown' ? 'p-unk' : 'p-src'));
+  const tip = s.kind === 'unknown' ? '原公告没有标注薪资，不是本站漏填'
+    : s.kind === 'negotiable' ? '原公告写的是面议，实际待遇以面谈为准'
+    : '照来源页面原文照抄，非招聘方承诺';
+  return '<b class="' + cls + '" title="' + tip + '">' + esc(s.text) + '</b>';
+}
+
+/* 截止：有日期就给日期，7 天内加剩余天数；没有日期就直说以公告为准，不填一个假日期。 */
+function deadlineCell(j) {
+  const dl = j.deadline;
+  if (!dl) return '<b class="d-unk">以原公告为准</b>';
+  const d = daysLeft(dl);
+  const day = esc(String(dl).slice(0, 10));
+  if (d === null) return '<b class="d-unk">' + day + '</b>';
+  if (d < 0) return '<b class="d-off">' + day + ' <em>已过</em></b>';
+  if (d === 0) return '<b class="d-soon">' + day + ' <em>今天截止</em></b>';
+  if (d <= 7) return '<b class="d-soon">' + day + ' <em>剩 ' + d + ' 天</em></b>';
+  return '<b>' + day + '</b>';
+}
+
+/* 岗位卡片：标题 → 单位 / 工作地点 → 学历·编制·薪资·截止四格 → 专业方向 → 核验状态 → 原公告入口。
+   四格是固定结构，缺什么写「未写明」，不藏起来也不补默认值。 */
 function jobCard(j) {
   const on = isSaved(j.id) ? '1' : '0';
-  const dl = j.deadline ? (() => {
-    const d = daysLeft(j.deadline);
-    if (d === null) return '<span class="dl">截止 ' + esc(j.deadline) + '</span>';
-    if (d < 0) return '<span class="dl">公告已截止 ' + esc(j.deadline) + '</span>';
-    if (d <= 7) return '<span class="dl"><b>剩 ' + d + ' 天</b> · ' + esc(j.deadline) + '</span>';
-    return '<span class="dl">截止 ' + esc(j.deadline) + '</span>';
-  })() : '<span class="dl">截止日期以原公告为准</span>';
   const st = verifyState(j);
-  const orgLine = [j.org, j.city || j.province].filter(Boolean).join(' · ') || '单位待确认';
+  const org = String(j.org || '').trim() || '单位未写明';
+  const loc = String(j.city || j.province || '').trim();
+  const emp = employText(j);
+  const pi = 'M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z';
   return '<article class="job" data-id="' + esc(j.id) + '">' +
     '<button class="star" data-star="' + esc(j.id) + '" data-on="' + on + '" title="收藏" aria-label="收藏">' +
     '<svg viewBox="0 0 24 24" width="17" height="17" fill="' + (on === '1' ? 'currentColor' : 'none') +
     '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 2.5 5.6 6 .8-4.4 4.2 1.1 6-5.2-3-5.2 3 1.1-6L3.5 10.4l6-.8z"/></svg></button>' +
     '<h3>' + esc(j.title) + '</h3>' +
-    '<div class="orgline">' + esc(orgLine) + salaryChip(j.salary) + '</div>' +
+    '<div class="orgbar">' +
+      '<span class="org" title="招聘单位">' +
+        '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V8l7-4 7 4v13M9 21v-5h6v5"/></svg>' +
+        esc(org) + '</span>' +
+      (loc ? '<span class="loc" title="工作地点"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' + pi + '"/><circle cx="12" cy="10" r="2.4"/></svg>' + esc(loc) + '</span>' : '') +
+    '</div>' +
+    '<div class="specs">' +
+      '<div class="sp"><i>学历</i><b>' + esc(degreeText(j)) + '</b></div>' +
+      '<div class="sp"><i>编制</i><b' + (emp ? '' : ' class="p-unk"') + '>' + esc(emp || '未写明') + '</b></div>' +
+      '<div class="sp"><i>薪资</i>' + payValue(j.salary) + '</div>' +
+      '<div class="sp"><i>截止</i>' + deadlineCell(j) + '</div>' +
+    '</div>' +
+    majorRow(j) +
     '<div class="tags">' +
-    '<span>' + esc(degreeText(j)) + '</span>' +
     (kindText(j) ? '<span>' + esc(kindText(j)) + '</span>' : '') +
-    (employText(j) ? '<span title="公告写明的用工形式">' + esc(employText(j)) + '</span>' : '') +
     '<span class="' + st.cls + '" title="' + esc(st.tip) + '">' + esc(st.text) + '</span>' +
     (j._matchVia && $('#majorNote') && $('#majorNote').checked
       ? '<span class="matchvia" title="专业匹配不代表招聘方最终审核结论">' + esc(j._matchVia) + '</span>' : '') +
     '</div>' +
-    '<div class="foot">' + dl +
+    '<div class="foot">' +
+    '<span class="src" title="信息来源">来源：' + esc(String(j.src || '').trim() || '未单列来源') + ' · ' + esc(String(j.type || '').trim() || '招聘') + '</span>' +
     (j.url ? '<a class="go" href="' + esc(j.url) + '" target="_blank" rel="noopener noreferrer">查看原公告 ↗</a>'
            : '<span class="go muted">无原文链接</span>') +
     '</div></article>';

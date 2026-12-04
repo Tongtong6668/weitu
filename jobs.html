@@ -80,7 +80,7 @@
         <option value="experienced">有工作经验要求</option>
         <option value="certified">需执业资格证</option>
       </select></label>
-      <label>薪资关键词<input id="salary" type="search" placeholder="如 8000、月薪"></label>
+      <label>薪资关键词<input id="salary" type="search" placeholder="如 8k、面议"></label>
     </div>
     <div class="advancedbar">
       <label class="chk"><input id="onlyOpen" type="checkbox" checked> 仅显示正在报名（默认隐藏已过期）</label>
@@ -106,15 +106,19 @@
   <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
 
   <details class="legend">
-    <summary>卡片上的标签是什么意思？</summary>
+    <summary>卡片上的字段和标签是什么意思？</summary>
     <dl>
+      <dt>学历</dt><dd>公告写的最低学历要求。只写「硕士」的不会替你补成「硕士及以上」；公告没写就显示「未写明」。</dd>
+      <dt>编制</dt><dd>公告写明「事业编制 / 纳入编制 / 控制总量」的显示事业编制；写「合同制 / 劳务派遣 / 编外」的显示合同制；没写的显示未写明。</dd>
+      <dt>薪资</dt><dd>照公告或来源页面的原文抄：写「10-15k」就是 10-15k，写「1-2.5万/月」就按月薪显示。「薪资面议」是原文写了可谈，「公告未写薪资」是原文压根没提，不是本站漏填。</dd>
+      <dt>截止</dt><dd>公告写的报名截止日期。7 天内标红并注明剩几天；没有明确日期的显示「以原公告为准」，本站不替它编一个日期。</dd>
+      <dt>专业</dt><dd>按公告里写的学科代码归类：1004 / 100400 是公卫学硕，1053 是公卫专硕，100401 流统、100402 劳环、100403 营养、100404 儿少妇幼、100405 毒理、120402 卫管是二级学科。只写「公共卫生」「预防医学」而没给代码的，归「公卫大类」——不猜它是学硕还是专硕。</dd>
       <dt>官网可查</dt><dd>我们打开过单位官网的原公告，页面还在，并且能看到这条岗位。</dd>
       <dt>平台在架</dt><dd>这条信息挂在招聘平台上，页面还能打开；但不是单位官网，未经招聘方确认。</dd>
       <dt>原公告已下线</dt><dd>打开原文时，页面写着「职位已下线 / 已暂停招聘」，或者链接已经失效。</dd>
       <dt>打不开</dt><dd>原文需要登录、验证码或脚本才能显示，我们读不到内容，建议自己点开看一眼。</dd>
       <dt>平台限制核查</dt><dd>这个平台拦住了自动访问（返回的是安全验证页），机器读不到岗位内容，只能你自己点开确认。</dd>
       <dt>已过截止日</dt><dd>公告里写的截止日期已经过去，仅供查历史。</dd>
-      <dt>薪资</dt><dd>「10-15k·13薪」照原文抄；「薪资面议」是公告写了可谈；「公告未写薪资」是原文压根没提，不是本站漏填。</dd>
     </dl>
   </details>
 
@@ -164,12 +168,10 @@ function buildFilters(facets) {
   }
   $('#progress').innerHTML = '<option value="">全部进度</option>' +
     STAGES.map(s => '<option>' + s + '</option>').join('');
-  const f = window.WeituFilters;
-  if (f) {
-    $('#majorRule').innerHTML = '<option value="">全部专业</option>' +
-      Object.keys(f.MAJOR_RULES).map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('');
-    $('#matchNote').textContent = '专业匹配按公告文本中的代码与相近专业名推断，不代表招聘方最终审核结论。';
-  }
+  // 专业方向用学科代码分组（1004 学硕 / 1053 专硕 / 100401 流统…），不再是笼统的学科名
+  $('#majorRule').innerHTML = '<option value="">全部专业</option>' +
+    MAJOR_GROUPS.map(g => '<option value="' + esc(g[0]) + '">' + esc(g[1]) + '</option>').join('');
+  $('#matchNote').textContent = '专业方向按公告里写的学科代码归类；只写「公共卫生」没写代码的归「公卫大类」，不猜学硕还是专硕。';
 }
 
 function match(j) {
@@ -180,7 +182,10 @@ function match(j) {
   }
   const q = ($('#q').value || '').trim().toLowerCase();
   if (q) {
-    const hay = [j.title, j.org, j.major, j.province, j.city, j.src, j.employment].join(' ').toLowerCase();
+    // 关键词也搜专业归类的短标，这样输入「1053」「流统」「公卫专硕」都能命中，
+    // 而不是只认公告原文里那串长句
+    const mtags = majorTags(j).chips.map(c => c.t).join(' ');
+    const hay = [j.title, j.org, j.major, j.province, j.city, j.src, j.employment, mtags].join(' ').toLowerCase();
     if (hay.indexOf(q) < 0) return false;
   }
   if (typeFilter === '收藏') { if (!isSaved(j.id)) return false; }
@@ -210,13 +215,17 @@ function match(j) {
   const tag = $('#tagFilter').value;
   if (tag && !tags[tag]) return false;
   const sal = ($('#salary').value || '').trim().toLowerCase();
-  if (sal && (j.salary || '未披露').toLowerCase().indexOf(sal) < 0 &&
-      (j.note || '').toLowerCase().indexOf(sal) < 0) return false;
+  if (sal) {
+    // 按卡片上真正显示的薪资文字搜，避免原文写「面议」而按拼音/单位搜不到
+    const shown = parseSalary(j.salary).text.toLowerCase();
+    if (shown.indexOf(sal) < 0 && (j.salary || '').toLowerCase().indexOf(sal) < 0 &&
+        (j.note || '').toLowerCase().indexOf(sal) < 0) return false;
+  }
   const mkey = $('#majorRule').value;
-  if (mkey && window.WeituFilters) {
-    const hit = window.WeituFilters.majorMatch([j.major, j.title, j.note].join(' '), mkey);
-    if (!hit.hit) return false;
-    j._matchVia = hit.via;
+  if (mkey) {
+    if (!majorHit(j, mkey)) return false;
+    const g = MAJOR_GROUPS.find(x => x[0] === mkey);
+    j._matchVia = g ? '专业命中：' + g[1] : '';
   } else j._matchVia = '';
   return true;
 }

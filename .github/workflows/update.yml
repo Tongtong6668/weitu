@@ -162,6 +162,20 @@ jobs:
           set -o pipefail
           python scripts/source_status.py 2>&1 | tee -a logs/step-source-status.log
 
+      # 薪资回填：有些平台把薪资放在页面独立字段里（如猎才医药网的 1-2.5万/月），
+      # 采集时没带进来就显示成「公告未写薪资」，读者会以为本站没填。
+      # 这一步只对缺薪资的记录打开原文抓薪资块，抓不到就留空，不估算。
+      - name: 补采页面薪资（只填缺薪资的记录）
+        id: s_salary
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          set -o pipefail
+          # 增量：已抓到薪资的永久跳过，上次没抓到的 30 天后重试，
+          # 所以每轮只处理新缺薪的记录，不会反复打开同一批公告页
+          python scripts/backfill_salary.py --limit 900 2>&1 | tee -a logs/step-salary.log \
+            || python scripts/backfill_salary.py --limit 300 2>&1 | tee -a logs/step-salary.log
+
       # ---- 构建：失败即不发布 ----
       - name: 重建前端数据
         id: s_build

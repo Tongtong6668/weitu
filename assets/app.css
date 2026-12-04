@@ -93,16 +93,50 @@ a.stat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .dir span{font-size:13.5px;font-weight:600}
 
 /* ---------- 岗位卡 ---------- */
-.cards{display:grid;gap:11px}
-.job{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);position:relative}
-.job h3{font-size:16px;font-weight:700;line-height:1.45;padding-right:34px}
-.job .orgline{color:var(--muted);font-size:13.5px;margin-top:4px}
-.job .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+/* 单列网格必须写 minmax(0,1fr)：默认的 1fr 以内容最小宽度为下限，
+   一张卡片里有长编号（YJ20260419）就会把整条轨道撑到视口之外 */
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.job{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);position:relative;min-width:0}
+.job h3{font-size:16.5px;font-weight:700;line-height:1.4;padding-right:34px;overflow-wrap:anywhere}
+/* 单位与工作地点：单位深色加粗（第一眼要找的就是它），地点做浅底小胶囊，一行放不下自动换行 */
+.job .orgbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px}
+.job .orgbar .org{display:inline-flex;align-items:center;gap:5px;font-size:14.5px;font-weight:650;color:#17242c;min-width:0;overflow-wrap:anywhere}
+.job .orgbar .org svg{color:#8aa39c;flex:none}
+.job .orgbar .loc{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#41615c;background:#f1f6f3;border-radius:6px;padding:2px 8px}
+.job .orgbar .loc svg{color:#6f8f87;flex:none}
+/* 四格固定字段：学历 / 编制 / 薪资 / 截止。缺值写「未写明」，不留空白也不补默认值 */
+.job .specs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 12px;margin-top:11px;
+  padding:10px 12px;background:#fafcfb;border:1px solid #edf3f0;border-radius:9px}
+.job .specs .sp{min-width:0;display:flex;flex-direction:column;gap:3px}
+.job .specs .sp i{font-style:normal;font-size:11.5px;color:#8a9a95;letter-spacing:.2px}
+.job .specs .sp b{font-size:13.5px;font-weight:650;color:#1d2f38;line-height:1.35;overflow-wrap:anywhere}
+.job .specs .sp b em{font-style:normal;font-weight:700;color:#b4451f;font-size:12px}
+.job .specs .sp b.p-num{color:#0b6758}
+.job .specs .sp b.p-neg{color:#8a6a1f}
+.job .specs .sp b.p-src{color:#4a5f6b;font-weight:600}
+.job .specs .sp b.p-unk{color:#95a49f;font-weight:500}
+.job .specs .sp b.d-soon{color:#b4451f}
+.job .specs .sp b.d-off{color:#9aa8a3}
+.job .specs .sp b.d-unk{color:#8b9a95;font-weight:500}
+/* 专业方向：公卫系绿、其他医学蓝、统计紫、非医学灰、不限黄、未写明虚线感 */
+.job .majors{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px}
+.job .majors i{font-style:normal;font-size:11.5px;color:#8a9a95;letter-spacing:.2px}
+.job .majors span{font-size:12px;padding:2px 8px;border-radius:6px;border:1px solid transparent;white-space:nowrap}
+.job .majors .m-gw_xs,.job .majors .m-gw_zs{background:#e8f3ee;color:#0b6758;border-color:#d3e7dd}
+.job .majors .m-gw_lt,.job .majors .m-gw_lh,.job .majors .m-gw_yy,
+.job .majors .m-gw_es,.job .majors .m-gw_dl,.job .majors .m-gw_gl,
+.job .majors .m-gw{background:#eef5f2;color:#356057;border-color:#ddeae4}
+.job .majors .m-med{background:#eef2f8;color:#3a577a;border-color:#dfe6f0}
+.job .majors .m-stat{background:#f2f0f8;color:#4d4380;border-color:#e4e0ef}
+.job .majors .m-other{background:#f4f6f5;color:#5f716b;border-color:#e6ebe9}
+.job .majors .m-any{background:#fdf7e6;color:#7d6414;border-color:#f0e4bf}
+.job .majors .m-none{background:#f6f8f7;color:#8b9a95;border-color:#e6ebe9}
+.job .majors .m-more{background:#f6f8f7;color:#74857f;border-color:#e5eae8}
+.job .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
 .job .tags span{background:#f0f5f2;color:#41615c;font-size:12px;padding:3px 9px;border-radius:6px}
-.job .foot{display:flex;align-items:center;gap:12px;margin-top:12px;padding-top:11px;border-top:1px solid #eef3f0;font-size:13px}
-.job .foot .dl{color:var(--muted)}
-.job .foot .dl b{color:#b4451f;font-weight:700}
-.job .foot .go{margin-left:auto;font-weight:600}
+.job .foot{display:flex;align-items:center;gap:12px;margin-top:11px;padding-top:10px;border-top:1px solid #eef3f0;font-size:13px}
+.job .foot .src{color:#8b9a95;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
+.job .foot .go{margin-left:auto;font-weight:600;white-space:nowrap}
 .star{position:absolute;top:13px;right:13px;background:none;border:0;padding:4px;font-size:17px;line-height:1;color:#b9c8c3}
 .star[data-on="1"]{color:#d9a406}
 .star:hover{background:none;border:0;color:#d9a406}
@@ -215,6 +249,8 @@ footer a{color:#7b8f8a}
   .form .two{grid-template-columns:1fr}
   .job{padding:14px}
   .job h3{font-size:15px}
+  /* 手机上四格排两行：学历/编制 一行，薪资/截止 一行，不把「1-2.5万/月」挤成两截 */
+  .job .specs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;padding:9px 10px}
   footer{padding-bottom:80px}
 }
 @media(max-width:420px){
