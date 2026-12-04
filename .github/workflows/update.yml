@@ -110,12 +110,14 @@ jobs:
           python scripts/verify_jobs.py --limit 120 || python scripts/verify_jobs.py --limit 120
 
       - name: 重建前端数据
+        if: always()
         run: |
           python scripts/build_home.py
           python scripts/med_build.py
           python scripts/med_report.py
 
       - name: 数据完整性检查
+        if: always()
         run: |
           python - <<'PY'
           import json, os, sys
@@ -152,6 +154,7 @@ jobs:
           PY
 
       - name: 写入数据版本标记
+        if: always()
         run: |
           python - <<'PY'
           import json, datetime
@@ -165,6 +168,7 @@ jobs:
           PY
 
       - name: 提交更新结果
+        if: always()
         run: |
           git config user.name "weitu-bot"
           git config user.email "weitu-bot@users.noreply.github.com"
@@ -180,6 +184,7 @@ jobs:
           fi
 
       - name: 回写核验报告到运维仓
+        if: always()
         continue-on-error: true
         env:
           OPS_TOKEN: ${{ secrets.WEITU_TOKEN }}
