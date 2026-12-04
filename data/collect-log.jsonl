@@ -4,3 +4,4 @@
 {"updated_at": "2026-12-03T00:51:18+08:00", "trigger": "issues", "sources_ok": 14, "sources_fail": 2, "found": 32, "added": 0}
 {"updated_at": "2026-12-03T20:06:11+08:00", "trigger": "manual", "sources_ok": 15, "sources_fail": 1, "found": 40, "added": 4}
 {"updated_at": "2026-12-04T10:02:35+08:00", "trigger": "manual", "sources_ok": 15, "sources_fail": 1, "found": 40, "added": 2}
+{"updated_at": "2026-12-04T15:01:00+08:00", "trigger": "manual", "sources_ok": 15, "sources_fail": 1, "found": 39, "added": 0}

@@ -1,11 +1,11 @@
 {
- "updated_at": "2026-12-04T10:02:35+08:00",
+ "updated_at": "2026-12-04T15:01:00+08:00",
  "trigger": "manual",
  "sources_total": 16,
  "sources_ok": 15,
  "sources_fail": 1,
- "found": 40,
- "added": 2,
+ "found": 39,
+ "added": 0,
  "pending_total": 41,
  "jobs_total": 8846,
  "detail": [
@@ -16,8 +16,8 @@
    "found": 2,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:33+08:00",
-   "seconds": 1.7
+   "checked_at": "2026-12-04T15:00:22+08:00",
+   "seconds": 1.6
   },
   {
    "name": "北京大学公共卫生学院",
@@ -26,8 +26,8 @@
    "found": 15,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:35+08:00",
-   "seconds": 2.6
+   "checked_at": "2026-12-04T15:00:24+08:00",
+   "seconds": 1.4
   },
   {
    "name": "复旦大学公共卫生学院",
@@ -36,8 +36,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:37+08:00",
-   "seconds": 3.3
+   "checked_at": "2026-12-04T15:00:25+08:00",
+   "seconds": 2.2
   },
   {
    "name": "中山大学公共卫生学院",
@@ -46,8 +46,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:41+08:00",
-   "seconds": 2.6
+   "checked_at": "2026-12-04T15:00:27+08:00",
+   "seconds": 3.8
   },
   {
    "name": "西安交通大学公共卫生学院",
@@ -56,8 +56,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:43+08:00",
-   "seconds": 1.4
+   "checked_at": "2026-12-04T15:00:31+08:00",
+   "seconds": 1.3
   },
   {
    "name": "吉林大学公共卫生学院",
@@ -66,8 +66,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:45+08:00",
-   "seconds": 6.5
+   "checked_at": "2026-12-04T15:00:32+08:00",
+   "seconds": 2.1
   },
   {
    "name": "武汉大学公共卫生学院（学校院系导航）",
@@ -76,8 +76,8 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:51+08:00",
-   "seconds": 6.3
+   "checked_at": "2026-12-04T15:00:34+08:00",
+   "seconds": 1.4
   },
   {
    "name": "首都医科大学公共卫生学院",
@@ -86,8 +86,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:01:58+08:00",
-   "seconds": 6.2
+   "checked_at": "2026-12-04T15:00:36+08:00",
+   "seconds": 1.8
   },
   {
    "name": "中南大学湘雅公共卫生学院",
@@ -96,8 +96,8 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:04+08:00",
-   "seconds": 2.4
+   "checked_at": "2026-12-04T15:00:38+08:00",
+   "seconds": 1.6
   },
   {
    "name": "南京医科大学公共卫生学院",
@@ -106,8 +106,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:06+08:00",
-   "seconds": 2.5
+   "checked_at": "2026-12-04T15:00:39+08:00",
+   "seconds": 1.9
   },
   {
    "name": "南方医科大学公共卫生学院",
@@ -116,8 +116,8 @@
    "found": 1,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:09+08:00",
-   "seconds": 4.1
+   "checked_at": "2026-12-04T15:00:41+08:00",
+   "seconds": 1.6
   },
   {
    "name": "深圳市卫生健康委",
@@ -126,8 +126,8 @@
    "found": 0,
    "added": 0,
    "error": "URLError: <urlopen error [SSL: BAD_ECPOINT] bad ecpoint (_ssl.c:1011)>",
-   "checked_at": "2026-12-04T10:02:13+08:00",
-   "seconds": 6.8
+   "checked_at": "2026-12-04T15:00:43+08:00",
+   "seconds": 7.1
   },
   {
    "name": "北京协和医院",
@@ -136,8 +136,8 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:20+08:00",
-   "seconds": 7.1
+   "checked_at": "2026-12-04T15:00:50+08:00",
+   "seconds": 4.5
   },
   {
    "name": "清华大学学生职业发展指导中心",
@@ -146,8 +146,8 @@
    "found": 9,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:27+08:00",
-   "seconds": 1.5
+   "checked_at": "2026-12-04T15:00:54+08:00",
+   "seconds": 1.2
   },
   {
    "name": "复旦大学就业指导与生涯发展处",
@@ -156,18 +156,18 @@
    "found": 0,
    "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:28+08:00",
-   "seconds": 3.1
+   "checked_at": "2026-12-04T15:00:56+08:00",
+   "seconds": 1.8
   },
   {
    "name": "华中科技大学就业信息网",
    "url": "https://job.hust.edu.cn/",
    "status": "ok",
-   "found": 11,
-   "added": 2,
+   "found": 10,
+   "added": 0,
    "error": "",
-   "checked_at": "2026-12-04T10:02:31+08:00",
-   "seconds": 3.4
+   "checked_at": "2026-12-04T15:00:57+08:00",
+   "seconds": 2.6
   }
  ],
  "notice": "自动采集结果一律进入「待人工核验」队列；截止日期、学历、专业等条件须查阅原文后填写。"
