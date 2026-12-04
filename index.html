@@ -211,7 +211,7 @@ async function paintSourceHealth(st){
   const s=await fetchJSON('data/source-summary.json', null);
   if(!s){ box.innerHTML=''; return; }
   const now='<span class="shealth">本轮检查 '+(s.collect_at?esc(fmtTime(s.collect_at))+'（'+esc(ageText(s.collect_at))+'）':'尚无记录')+
-    ' · 通道 A（疾控/平台）与通道 B（院校栏目）合计</span>';
+    ' · 通道 A/B/C（疾控平台 + 院校栏目 + 公众号）合计</span>';
   const cell=(v,l)=>'<div><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>';
   let html='<h3>采集覆盖与成功率</h3>'+now+
     '<div class="sgrid">'+
@@ -219,7 +219,7 @@ async function paintSourceHealth(st){
       cell(s.auto_total,'已接入自动采集')+
       cell(s.ok,'本轮检查成功')+
       cell(s.fail,'本轮检查失败')+
-      cell((s.found||0).toLocaleString('zh-CN'),'本轮发现线索')+
+      cell((s.found||0).toLocaleString('zh-CN'),'本轮抓取公告链接')+
       cell(s.notice_added==null?'—':s.notice_added,'院校新增公告')+
       cell(s.added==null?'—':s.added,'新增待核验')+
       cell(s.pending_total==null?'—':s.pending_total,'累计待核验')+
@@ -229,7 +229,8 @@ async function paintSourceHealth(st){
       '<li><span>'+esc(f.name||'未命名来源')+'</span><span class="why">'+esc(f.reason||'原因未记录')+'</span></li>').join('')+'</ul>';
   }
   html+='<div class="srow"><a href="monitor.html">查看每个来源的检查时间与失败原因 ›</a>'+
-    '<span>收录不等于已采集：'+(s.nav_total||0)+' 个来源中目前只有 '+(s.auto_total||0)+' 个接入自动采集。</span></div>';
+    '<span>收录不等于已采集：'+(s.nav_total||0)+' 个来源中目前只有 '+(s.auto_total||0)+' 个接入自动采集；'+
+    '本轮抓取链接含已收录项，去重后的新增量见「新增待核验」。</span></div>';
   box.innerHTML=html;
 }
 
