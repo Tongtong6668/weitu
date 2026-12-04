@@ -1,9 +1,9 @@
 {
  "_note": "数据发布状态。last_success_at 为最近一次采集+构建+完整性检查全部通过并提交的时间；失败时数据保持上一版在线。",
- "last_success_at": "2026-12-04T20:35:43.251443+08:00",
- "last_collect_at": "2026-12-04T20:35:43.251443+08:00",
- "last_build_at": "2026-12-04T20:35:43.251443+08:00",
- "last_success_run": "47333678850",
+ "last_success_at": "2026-12-04T20:20:43+08:00",
+ "last_collect_at": "2026-12-04T20:20:43+08:00",
+ "last_build_at": "2026-12-04T20:20:43+08:00",
+ "last_success_run": "manual-local",
  "last_fail_at": "2026-12-04T09:25:54+08:00",
  "last_fail_reason": "深度解析公告正文与附件 步骤异常（med_deep.py 解析年龄字段时 AttributeError），后续步骤被跳过",
  "last_fail_run": "https://github.com/Tongtong6668/weitu/actions/runs/47242485890",

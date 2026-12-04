@@ -383,6 +383,11 @@ function parseSalary(v) {
     m = raw.match(/(\d+(?:\.\d+)?)\s*(k|K|千)/);
     if (m) { lo = pick(m[1]); unit = 'k'; }
   }
+  if (!lo) {
+    // 单个四到六位金额：6000元/月 → 6k
+    m = raw.match(/(\d{4,6})\s*(?:元|块)/);
+    if (m) { lo = pick(+m[1] / 1000); unit = 'k'; }
+  }
   if (!lo) return { text: raw.slice(0, 22), kind: 'src' };
 
   // 13薪 / 14薪 只在原文写明时才带上，不推断年终奖
