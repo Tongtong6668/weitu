@@ -37,6 +37,10 @@ nav{max-width:1120px;margin:auto;padding:12px 20px;display:flex;align-items:cent
 .navlinks a{padding:8px 14px;border-radius:9px;color:#3c5551;font-size:14.5px;font-weight:600}
 .navlinks a:hover{background:#eef7f1;text-decoration:none}
 .navlinks a[aria-current="page"]{background:#e6f2ec;color:var(--green-d)}
+/* 管理员入口：右上角独立小链接，不抢导航视觉 */
+.navlinks a.adm{margin-left:6px;padding:6px 11px;font-size:13px;font-weight:600;color:#7b918b;
+  border:1px solid #dde8e3;border-radius:8px;letter-spacing:.4px}
+.navlinks a.adm:hover{background:#f4f8f6;color:var(--green-d);border-color:#c9ded5}
 
 main{max-width:1120px;margin:auto;padding:20px 20px 40px}
 
@@ -289,6 +293,9 @@ footer a{color:#7b8f8a}
 .salary{display:inline-block;font-size:12px;font-weight:650;color:#0b6758;background:#eaf4ef;
   border:1px solid #d3e8dd;border-radius:6px;padding:0 7px;margin-left:6px;white-space:nowrap;vertical-align:1px}
 .salary.tbd{color:var(--muted);background:#f4f6f5;border-color:#e3e8e6;font-weight:500}
+/* 面议：公告写了可谈；未明确：公告没写。两者视觉要能分开 */
+.salary.neg{color:#8a6a1f;background:#fdf6e4;border-color:#eee0bd;font-weight:600}
+.salary.unk{color:#8b9a95;background:#f6f8f7;border-color:#e6ebe9;font-weight:500;border-style:dashed}
 
 /* ---------- 院校卡片：学院展开 ---------- */
 .cmore{display:inline-flex;align-items:center;gap:4px;margin-top:8px;font-size:12.5px;font-weight:650;

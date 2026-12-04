@@ -31,6 +31,7 @@
       <a href="sources.html">求职导航</a>
       <a href="med.html">医学高校</a>
       <a href="me.html">我的</a>
+      <a class="adm" href="admin.html" title="管理员入口：采集监控与岗位核验" rel="nofollow">管理</a>
     </div>
   </nav>
 </header>
@@ -68,10 +69,6 @@
     <a class="stat" href="sources.html" title="导航收录的来源清单条数，不等于已接入自动采集的数量。"><span class="go">›</span>
       <div class="ic" id="ic5"></div><strong id="stSrc">—</strong><span>收录信息来源</span></a>
   </section>
-
-  <p class="pubstate" id="pubState" hidden></p>
-
-  <section class="srcpanel" id="srcHealth" aria-label="采集健康度"></section>
 
   <section class="sect">
     <div class="secthead"><h2>探索职业方向</h2></div>
@@ -195,7 +192,9 @@ markNav();
 [['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{$('#'+id).innerHTML=icon(n,19)});
 
 $('#dirs').innerHTML = DIRS.map(d=>
-  '<a class="dir" href="jobs.html?q='+encodeURIComponent(d.q)+'"><span class="ic">'+icon(d.ic,22)+'</span><span>'+esc(d.n)+'</span></a>'
+  '<a class="dir" href="jobs.html'+(d.cat
+      ? '?category='+encodeURIComponent(d.cat)
+      : '?q='+encodeURIComponent(d.q||''))+'"><span class="ic">'+icon(d.ic,22)+'</span><span>'+esc(d.n)+'</span></a>'
 ).join('');
 
 $('#searchForm').addEventListener('submit',e=>{
@@ -204,50 +203,11 @@ $('#searchForm').addEventListener('submit',e=>{
   location.href='jobs.html'+(q?('?q='+encodeURIComponent(q)):'');
 });
 
-/* 采集健康度：把「导航收录」「已接入自动采集」「本轮成功/失败」分开显示，
-   不让收录条数冒充采集覆盖。数据来自 data/source-summary.json（<1 KB）。 */
-async function paintSourceHealth(st){
-  const box=$('#srcHealth'); if(!box) return;
-  const s=await fetchJSON('data/source-summary.json', null);
-  if(!s){ box.innerHTML=''; return; }
-  const now='<span class="shealth">本轮检查 '+(s.collect_at?esc(fmtTime(s.collect_at))+'（'+esc(ageText(s.collect_at))+'）':'尚无记录')+
-    ' · 通道 A/B/C（疾控平台 + 院校栏目 + 公众号）合计</span>';
-  const cell=(v,l)=>'<div><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>';
-  // 检查目标 = 官方源 + 公众号 + 院校栏目；不能只报 175 收录来源里接入的那几个
-  const tgt = s.auto_targets!=null ? s.auto_targets : (s.auto_total||0);
-  const okN = s.ok_targets!=null ? s.ok_targets : (s.ok||0);
-  const failN = s.fail_targets!=null ? s.fail_targets : (s.fail||0);
-  const sub = s.auto_targets!=null
-    ? '（官方源 '+(s.auto_a||0)+' · 公众号 '+(s.auto_c||0)+' · 院校栏目 '+(s.auto_b||0)+'）'
-    : '';
-  let html='<h3>采集覆盖与成功率</h3>'+now+
-    '<div class="sgrid">'+
-      cell(s.nav_total,'全部收录来源')+
-      cell(tgt,'已接入自动采集目标')+
-      cell(okN,'本轮检查成功')+
-      cell(failN,'本轮检查失败')+
-      cell((s.found||0).toLocaleString('zh-CN'),'本轮抓取公告链接')+
-      cell(s.notice_added==null?'—':s.notice_added,'院校新增公告')+
-      cell(s.added==null?'—':s.added,'新增待核验')+
-      cell(s.pending_total==null?'—':s.pending_total,'累计待核验')+
-    '</div>';
-  if(sub) html+='<div class="srow"><span>检查目标构成'+sub+'；失败 '+failN+' 个中官方源 '+(s.fail_official||0)+' 个、院校栏目 '+(s.fail_college||0)+' 个。</span></div>';
-  if(s.fail_list&&s.fail_list.length){
-    html+='<ul class="slist">'+s.fail_list.map(f=>
-      '<li><span>'+esc(f.name||'未命名来源')+'</span><span class="why">'+esc(f.reason||'原因未记录')+'</span></li>').join('')+'</ul>';
-  }
-  html+='<div class="srow"><span>逐来源的检查时间与失败原因只在管理员视图里开放，这里不展示明细；'+
-    '收录不等于已采集：'+(s.nav_total||0)+' 个收录来源中有 '+((s.auto_a||0)+(s.auto_c||0))+' 个官方源接入自动采集，'+
-    '另有 '+(s.auto_b||0)+' 所院校招聘栏目按校检查；本轮抓取链接含已收录项，去重后的新增量见「新增待核验」。</span></div>';
-  box.innerHTML=html;
-}
-
 async function paint(){
   try{
     // 首页只读预算好的统计与首屏卡片（约 6 KB），不再下载整库
-    const [H, MI, HL, VR] = await Promise.all([
-      loadHome(), fetchJSON('data/med/index.json', {}),
-      fetchJSON('data/health.json', null), fetchJSON('data/version.json', null)
+    const [H, MI] = await Promise.all([
+      loadHome(), fetchJSON('data/med/index.json', {})
     ]);
     if (MI && MI.total) {
       $('#medTotal').textContent = MI.total;
@@ -267,29 +227,6 @@ async function paint(){
       ? fmtTime(r.updated_at)+'（'+ageText(r.updated_at)+'）'
       : '时间未知';
 
-    // 发布状态：最近成功 / 最近构建 / 最近失败三件事分开写，互不覆盖
-    const pub=$('#pubState');
-    if(pub){
-      if(!HL){
-        pub.hidden=true;
-      }else{
-        pub.hidden=false;
-        const parts=[];
-        parts.push('最近一次成功发布 '+(HL.last_success_at?esc(fmtTime(HL.last_success_at)):'无记录'));
-        if(HL.last_build_at) parts.push('最近构建 '+esc(fmtTime(HL.last_build_at)));
-        if(VR&&VR.version) parts.push('数据版本 '+esc(VR.version)+'（'+esc(VR.sha||'')+'）');
-        let cls='pubok', extra='';
-        if(HL.publish_blocked){
-          cls='pubbad';
-          extra=' · <b>最近一次运行未发布</b>（'+(HL.last_fail_at?esc(fmtTime(HL.last_fail_at)):'时间未记录')+'），线上仍为上一版数据';
-        }else if(HL.last_fail_at){
-          extra=' · 最近一次失败 '+(HL.last_fail_at?esc(fmtTime(HL.last_fail_at)):'')+'（已恢复）';
-        }
-        pub.className='pubstate '+cls;
-        pub.innerHTML=parts.join(' · ')+extra;
-      }
-    }
-
     const picked=H.latest||[];
     $('#latest').innerHTML=picked.length?picked.map(jobCard).join('')
       :'<div class="empty">岗位库为空，请检查 data/home.json</div>';
@@ -299,9 +236,7 @@ async function paint(){
       (typeof r.added==='number'?' · 新增线索 '+esc(String(r.added))+' 条':'')+
       ' · 累计收录 '+(st.cumulative||0).toLocaleString('zh-CN')+' 条，其中官方核验在招 '+(st.verified_open||0)+
       ' 条、自动采集待核验线索 '+(st.leads||0)+' 条、截止时间未知 '+(st.unknown_deadline||0)+' 条（不计入在招）。'+
-      '自动采集每天北京时间 08:30、17:30 运行，结果直接并入岗位列表。'+
-      '来源成败见上方「采集覆盖与成功率」，两处口径一致。';
-    paintSourceHealth(st);
+      '自动采集每天北京时间 08:30、17:30 运行，结果直接并入岗位列表。';
   }catch(e){
     $('#latest').innerHTML='<div class="empty">首页数据读取失败：'+esc(e.message)+'。请通过 http(s) 网址访问本站。</div>';
     $('#updateNote').textContent='数据加载失败，暂无法显示更新记录。';

@@ -138,15 +138,54 @@
           <button type="button" id="vcsv">导出当前筛选 CSV</button>
           <span class="u" id="vcount"></span>
         </div>
+        <!-- 人工核验标注：勾选行 → 标为已核验 → 写回 data/verify-manual.json -->
+        <div class="bar" style="margin-top:8px;border-top:1px dashed var(--line);padding-top:10px">
+          <label><input type="checkbox" id="vselall"> 选中本页</label>
+          <button type="button" id="vmarkok" class="primary" disabled>标为已核验</button>
+          <button type="button" id="vmarkback" disabled>撤销标注</button>
+          <button type="button" id="vsync" disabled>写回仓库</button>
+          <button type="button" id="vdljson">下载标注文件</button>
+          <span class="u" id="vmarkst">人工标注：0 条</span>
+        </div>
+        <p class="u" id="vmarkhint" style="margin:6px 0 0">
+          标注只写 id 与状态，不含任何个人信息。写回后需要下一轮构建（每天 08:30 / 17:30）才会同步到公开页面；
+          想让公开页立刻变，写回后在 Actions 里手动跑一次 update。
+        </p>
+        <div class="bar" style="margin-top:6px">
+          <input id="vpat" type="password" placeholder="GitHub 令牌（Fine-grained，仅本仓 Contents 读写）" style="min-width:320px">
+          <button type="button" id="vpatSave">保存到本机</button>
+          <button type="button" id="vpatClear">清除</button>
+          <span class="u" id="vpatst"></span>
+        </div>
         <div class="monwrap">
           <table class="adm">
             <thead><tr>
-              <th>岗位</th><th>HTTP</th><th>标题命中</th><th>截止日</th><th>结果</th><th>核验时间</th>
+              <th style="width:34px"></th><th>岗位</th><th>HTTP</th><th>标题命中</th><th>截止日</th><th>结果</th><th>核验时间</th>
             </tr></thead>
             <tbody id="vbody"></tbody>
           </table>
         </div>
         <div class="pg" id="vpg"></div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <h3>院校公告（全国医学高校）</h3>
+        <p class="u" id="mdnote">
+          这些是各校招聘栏目抓到的公告，只解析到标题与链接，正文还没逐条核验。
+          确认在招就勾选后「标为已核验」，标注会进入岗位库的「高校科研」分类。
+        </p>
+        <div class="bar">
+          <input id="mdq" type="search" placeholder="搜索院校或公告标题">
+          <label><input type="checkbox" id="mdun"> 只看未标注</label>
+          <button type="button" id="mdmark" class="primary" disabled>标为已核验</button>
+          <span class="u" id="mdcount">—</span>
+        </div>
+        <div class="monwrap">
+          <table class="adm">
+            <thead><tr><th style="width:34px"></th><th>公告</th><th>院校</th><th>解析状态</th><th>人工标注</th><th>链接</th></tr></thead>
+            <tbody id="mdbody"></tbody>
+          </table>
+        </div>
       </div>
     </section>
 
@@ -222,6 +261,7 @@ async function unlock(pass){
   ]);
   HEALTH = h; VERSION = ver;
   renderAll();
+  loadMarks();
   sessionStorage.setItem('wt_admin_pw', pass);
   $('#lock').classList.add('hide');
   $('#app').classList.remove('hide');
@@ -260,6 +300,11 @@ document.querySelectorAll('.tabs [data-tab]').forEach(b => {
     document.querySelectorAll('.tabs [data-tab]').forEach(x =>
       x.setAttribute('aria-selected', String(x === b)));
     ['mon','verify','run'].forEach(t => $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+    if(b.dataset.tab === 'verify' && !MEDROWS){
+      loadMedRows().then(renderMed).catch(e => {
+        $('#mdnote').textContent = '院校公告读取失败：' + e.message;
+      });
+    }
   });
 });
 
@@ -378,19 +423,158 @@ function renderMonSum(){
     '「发现」是页面上抽到的公告链接数，含已收录项，去重后的新增量看「新增待核验」。';
 }
 
+/* ---------- 人工核验标注 ----------
+   目标：把「未核验」逐条标成「已核验」。静态站没有后端，所以标注落到
+   data/verify-manual.json（只存 id + 状态 + 时间），由构建脚本读取覆盖自动结果。
+   本机改动先存 localStorage，点「写回仓库」才推 GitHub；没配令牌就下载文件。 */
+const GH = { owner: 'Tongtong6668', repo: 'weitu', path: 'data/verify-manual.json', branch: 'main' };
+let MARKS = {};          // 已落库的标注（仓库里那份）
+let PENDING = {};        // 本机未同步的改动
+let VSEL = new Set();
+
+function markOf(id){
+  if(!id) return '';
+  if(Object.prototype.hasOwnProperty.call(PENDING, id)) return PENDING[id] ? PENDING[id].r : '';
+  const m = MARKS[id];
+  return m ? m.r : '';
+}
+function nowIso(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate()) + 'T' +
+    p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '+08:00';
+}
+function b64utf8(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  for(let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function loadLocalMarks(){
+  try{
+    const d = JSON.parse(localStorage.getItem('weitu_pending_marks') || 'null');
+    if(d && typeof d === 'object') PENDING = d;
+  }catch(e){ PENDING = {}; }
+}
+function saveLocalMarks(){
+  try{ localStorage.setItem('weitu_pending_marks', JSON.stringify(PENDING)); }catch(e){}
+  paintMarkStat();
+}
+async function loadMarks(){
+  loadLocalMarks();
+  try{
+    const r = await fetch(GH.path + '?t=' + Date.now(), {cache:'no-store'});
+    if(r.ok){
+      const d = await r.json();
+      MARKS = (d && d.marks) || {};
+    }
+  }catch(e){ /* 读不到就当没有，标注功能照样能用，只是显示不全会标 */ }
+  paintMarkStat();
+  renderVerify();
+}
+function pendingCount(){ return Object.keys(PENDING).length; }
+function paintMarkStat(){
+  const nLocal = Object.keys(MARKS).length;
+  const np = pendingCount();
+  if($('#vmarkst')) $('#vmarkst').textContent =
+    '人工标注：已落库 ' + nLocal + ' 条' + (np ? ' · 本机待写回 ' + np + ' 条' : '');
+  if($('#vsync')){
+    $('#vsync').disabled = !np;
+    $('#vdljson').disabled = !np && !nLocal;
+  }
+  const pat = (localStorage.getItem('weitu_pat') || '').trim();
+  if($('#vpatst')) $('#vpatst').textContent = pat
+    ? '令牌已存在本机浏览器（' + pat.slice(0, 4) + '…）'
+    : '未保存令牌：只能下载标注文件，无法直接写回';
+  if($('#vpat') && !$('#vpat').value) $('#vpat').placeholder = pat
+    ? '已保存，如需更换请重新粘贴' : 'GitHub 令牌（Fine-grained，仅本仓 Contents 读写）';
+  const sel = VSEL.size;
+  if($('#vmarkok')) $('#vmarkok').disabled = !sel;
+  if($('#vmarkback')) $('#vmarkback').disabled = (!sel && !pendingCount());
+}
+function markPayload(){
+  const all = {};
+  Object.keys(MARKS).forEach(k => { all[k] = MARKS[k]; });
+  Object.keys(PENDING).forEach(k => {
+    if(PENDING[k]) all[k] = PENDING[k]; else delete all[k];
+  });
+  return { updated: nowIso(), marks: all };
+}
+function applyMark(ids, res){
+  const t = nowIso();
+  ids.forEach(id => { if(id) PENDING[id] = res ? { r: res, t } : null; });
+  saveLocalMarks();
+  renderVerify();
+  renderVerifySum();
+  if(res === 'verified') toastAdm('已标注 ' + ids.length + ' 条，记得点「写回仓库」');
+}
+function undoMark(ids){
+  ids.forEach(id => { PENDING[id] = null; });
+  saveLocalMarks();
+  renderVerify();
+  renderVerifySum();
+}
+async function ghPut(){
+  const pat = (localStorage.getItem('weitu_pat') || '').trim();
+  if(!pat) throw new Error('未保存令牌，换成「下载标注文件」');
+  const api = 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/' + GH.path;
+  const h = { 'Authorization': 'Bearer ' + pat, 'Accept': 'application/vnd.github+json' };
+  let sha = null;
+  const r = await fetch(api + '?ref=' + GH.branch + '&t=' + Date.now(), { headers: h, cache: 'no-store' });
+  if(r.ok){ sha = (await r.json()).sha; }
+  else if(r.status !== 404){ throw new Error('读取现有文件失败 HTTP ' + r.status); }
+  const body = {
+    message: 'admin: 人工核验标注（' + pendingCount() + ' 条）',
+    content: b64utf8(JSON.stringify(markPayload())),
+    branch: GH.branch
+  };
+  if(sha) body.sha = sha;
+  const w = await fetch(api, {
+    method: 'PUT',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, h),
+    body: JSON.stringify(body)
+  });
+  if(!w.ok){
+    const t = await w.text();
+    throw new Error('写入失败 HTTP ' + w.status + ' · ' + t.slice(0, 140));
+  }
+  const d = await w.json();
+  return d.commit && d.commit.sha ? d.commit.sha.slice(0, 10) : 'ok';
+}
+function downloadMarks(){
+  const blob = new Blob([JSON.stringify(markPayload(), null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'verify-manual.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function toastAdm(msg){
+  const el = $('#vmarkhint');
+  if(!el) return;
+  el.textContent = msg;
+  clearTimeout(toastAdm._t);
+  toastAdm._t = setTimeout(() => {
+    el.textContent = '标注只写 id 与状态，不含任何个人信息。写回后需要下一轮构建（每天 08:30 / 17:30）才会同步到公开页面；' +
+      '想让公开页立刻变，写回后在 Actions 里手动跑一次 update。';
+  }, 6000);
+}
+
 /* ---------- 核验证据 ---------- */
 let VROWS = [], VPAGE = 0, VPER = 100;
 function renderVerifySum(){
   const items = VER.items || [];
+  let manual = 0;
+  items.forEach(x => { if(markOf(x.id) === 'verified') manual++; });
   const c = {verified:0, unverified:0};
   items.forEach(x => { if(x.result === 'verified') c.verified++; else c.unverified++; });
   const dl = items.filter(x => x.checks && x.checks.deadlineConfirmed === false).length;
   const cell = (v, l) => '<div><b>' + esc(String(v)) + '</b><span>' + esc(l) + '</span></div>';
   $('#vsum').innerHTML =
     cell(items.length, '核验记录总数') + cell(c.verified, '官网已命中标题') +
-    cell(c.unverified, '尚未核验通过') + cell(dl, '截止日与原文不符');
+    cell(c.unverified, '尚未核验通过') + cell(manual, '人工标注已核验') + cell(dl, '截止日与原文不符');
   $('#vnote').textContent = '核验时间 ' + fmt(VER.updated) +
-    '｜判定依据：官网域名 + HTTP 200 + 标题命中 + 原文截止日比对。只有四项都过才算已验证。';
+    '｜判定依据：官网域名 + HTTP 200 + 标题命中 + 原文截止日比对。只有四项都过才算已验证；' +
+    '人工标注是你本人确认过的那部分，单独计数，不与机器核验混算。';
 }
 
 function vfilter(){
@@ -398,7 +582,10 @@ function vfilter(){
   const res = (document.querySelector('input[name=vres]:checked') || {}).value || 'all';
   const dlOnly = $('#vdl').checked;
   return (VER.items || []).filter(x => {
-    if(res !== 'all' && (x.result || 'unverified') !== res) return false;
+    const mv = markOf(x.id);
+    const eff = mv === 'verified' ? 'verified' : (x.result || 'unverified');
+    if(res === 'verified' && eff !== 'verified') return false;
+    if(res === 'unverified' && eff === 'verified') return false;
     if(dlOnly && !(x.checks && x.checks.deadlineConfirmed === false)) return false;
     if(q){
       const hay = ((x.title || '') + ' ' + (x.url || '') + ' ' + (x.reason || '')).toLowerCase();
@@ -414,10 +601,15 @@ function renderVerify(){
   if(VPAGE >= pages) VPAGE = pages - 1;
   const page = list.slice(VPAGE * VPER, VPAGE * VPER + VPER);
   $('#vcount').textContent = list.length + ' 条命中';
-  if(!page.length){ $('#vbody').innerHTML = '<tr><td colspan="6">没有符合条件的记录。</td></tr>'; $('#vpg').innerHTML = ''; return; }
+  if(!page.length){
+    $('#vbody').innerHTML = '<tr><td colspan="7">没有符合条件的记录。</td></tr>';
+    $('#vpg').innerHTML = ''; paintMarkStat(); return;
+  }
   $('#vbody').innerHTML = page.map((x, i) => {
     const ck = x.checks || {};
+    const mv = markOf(x.id);
     const ok = x.result === 'verified';
+    const effOk = ok || mv === 'verified';
     const dlState = ck.deadlineConfirmed === true ? '<span class="st2 ok">一致</span>'
       : ck.deadlineConfirmed === false ? '<span class="st2 fail">不符</span>'
       : '<span class="st2 warn">未确认</span>';
@@ -426,28 +618,45 @@ function renderVerify(){
       : '<span class="u">—</span>';
     const titleTag = ck.titleHit ? '<span class="st2 ok">命中</span>' : '<span class="st2 warn">未命中</span>';
     const dls = (ck.deadlinesInBody || []).join('、');
-    return '<tr class="row" data-i="' + (VPAGE * VPER + i) + '">' +
+    const resCell = mv === 'verified'
+      ? '<span class="st2 ok">人工已核验</span><div class="u">机器判定：' + (ok ? '已验证' : '未验证') + '</div>'
+      : mv === 'unverified'
+        ? '<span class="st2 wait">人工标为未核验</span><div class="u">机器判定：' + (ok ? '已验证' : '未验证') + '</div>'
+        : (ok ? '<span class="st2 ok">已验证</span>' : '<span class="st2 wait">未验证</span>') +
+          '<div class="u">' + esc((x.reason || '').slice(0, 26)) + '</div>';
+    return '<tr class="row" data-i="' + (VPAGE * VPER + i) + '" data-id="' + esc(x.id || '') + '">' +
+      '<td><input type="checkbox" class="vck" data-id="' + esc(x.id || '') + '"' +
+        (VSEL.has(x.id) ? ' checked' : '') + '></td>' +
       '<td><div><b>' + esc(x.title || '（无标题）') + '</b></div>' +
         '<div class="u">' + esc((x.url || '').slice(0, 90)) + '</div></td>' +
       '<td>' + httpTag + '</td><td>' + titleTag + '</td>' +
       '<td>' + dlState + '<div class="u">' + esc(x.claimedDeadline || '未声明') + '</div></td>' +
-      '<td>' + (ok ? '<span class="st2 ok">已验证</span>' : '<span class="st2 wait">未验证</span>') +
-        '<div class="u">' + esc((x.reason || '').slice(0, 26)) + '</div></td>' +
+      '<td>' + resCell + '</td>' +
       '<td>' + esc(x.verifiedAt || '—') + '</td></tr>' +
-      '<tr class="detail hide" data-d="' + (VPAGE * VPER + i) + '"><td colspan="6">' +
+      '<tr class="detail hide" data-d="' + (VPAGE * VPER + i) + '"><td colspan="7">' +
         '<div><b>链接：</b><a href="' + esc(x.url || '#') + '" target="_blank" rel="noopener">' + esc(x.url || '—') + '</a></div>' +
         '<div><b>判定理由：</b>' + esc(x.reason || '—') + '</div>' +
         '<div><b>主机：</b>' + esc(ck.host || '—') + (ck.officialHost ? '（官方域名）' : '（非官方域名）') +
           ' · <b>正文长度：</b>' + esc(String(ck.bodyLen == null ? '—' : ck.bodyLen)) + ' 字符</div>' +
         '<div><b>原文截止日：</b>' + esc(dls || '正文未出现明确截止日') + '</div>' +
         '<div><b>最终地址：</b>' + esc(ck.finalUrl || '—') + '</div>' +
+        '<div class="u">标注记录 ID：' + esc(x.id || '—') + '</div>' +
       '</td></tr>';
   }).join('');
 
   $('#vbody').querySelectorAll('tr.row').forEach(tr => {
-    tr.addEventListener('click', () => {
+    tr.addEventListener('click', e => {
+      if(e.target && e.target.classList && e.target.classList.contains('vck')) return;
       const d = $('#vbody').querySelector('tr.detail[data-d="' + tr.dataset.i + '"]');
       if(d) d.classList.toggle('hide');
+    });
+  });
+  $('#vbody').querySelectorAll('input.vck').forEach(ck => {
+    ck.addEventListener('click', e => {
+      e.stopPropagation();
+      const id = ck.dataset.id;
+      if(ck.checked) VSEL.add(id); else VSEL.delete(id);
+      paintMarkStat();
     });
   });
 
@@ -459,15 +668,81 @@ function renderVerify(){
   $('#vpg').querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => {
     VPAGE += Number(b.dataset.p); renderVerify(); window.scrollTo({top: 0, behavior:'smooth'});
   }));
+  paintMarkStat();
+}
+
+/* ---------- 院校公告（医学高校）：公告级标注 ----------
+   岗位库把一条公告聚合成一张卡（同一公告正文表格会有几十行），
+   这里按同样的规则聚合，保证 id 与 build_home.py 里生成的一致。 */
+let MEDROWS = null, MDSEL = new Set();
+async function loadMedRows(){
+  if(MEDROWS) return MEDROWS;
+  const d = await fetchJSON('data/med/jobs.json', { items: [] });
+  const by = {}, order = [];
+  (d.items || []).forEach(r => {
+    const k = (r.notice_url || r.notice_id || '').trim();
+    if(!k || !(r.title || '').trim()) return;
+    if(!by[k]){ by[k] = { head: r, rows: [] }; order.push(k); }
+    by[k].rows.push(r);
+  });
+  MEDROWS = order.map(k => {
+    const g = by[k], h = g.head;
+    const dl = (g.rows.find(r => (r.deadline || '').trim()) || {}).deadline || '';
+    const degs = [];
+    g.rows.forEach(r => { const x = (r.degree || '').trim(); if(x && degs.indexOf(x) < 0) degs.push(x); });
+    return { id: h.id, title: (h.title || '').trim(), org: h.school || '', province: h.province || '',
+      status: h.status || '', deadline: dl, url: h.notice_url || '', degree: degs.join('/') };
+  });
+  return MEDROWS;
+}
+function mdFilter(){
+  const q = ($('#mdq').value || '').trim().toLowerCase();
+  const un = $('#mdun').checked;
+  return (MEDROWS || []).filter(x => {
+    if(un && markOf(x.id) === 'verified') return false;
+    if(q && ((x.title + ' ' + x.org + ' ' + x.province).toLowerCase().indexOf(q) < 0)) return false;
+    return true;
+  });
+}
+function renderMed(){
+  if(!MEDROWS) return;
+  const list = mdFilter();
+  $('#mdcount').textContent = list.length + ' 条 / 共 ' + MEDROWS.length + ' 条，已标注 ' +
+    MEDROWS.filter(x => markOf(x.id) === 'verified').length + ' 条';
+  const page = list.slice(0, 300);
+  $('#mdbody').innerHTML = page.length ? page.map(x => {
+    const mv = markOf(x.id);
+    const tag = mv === 'verified' ? '<span class="st2 ok">人工已核验</span>'
+      : mv === 'unverified' ? '<span class="st2 wait">标为未核验</span>' : '<span class="u">—</span>';
+    const st = x.status === '在招' ? '<span class="st2 ok">在招</span>'
+      : x.status === '已截止' ? '<span class="st2 fail">已截止</span>' : '<span class="st2 warn">待核验</span>';
+    return '<tr data-id="' + esc(x.id) + '">' +
+      '<td><input type="checkbox" class="mdck" data-id="' + esc(x.id) + '"' + (MDSEL.has(x.id) ? ' checked' : '') + '></td>' +
+      '<td><div><b>' + esc(x.title.slice(0, 60)) + '</b></div><div class="u">' + esc(x.degree || '学历未注明') +
+        (x.deadline ? ' · 截止 ' + esc(x.deadline) : ' · 截止日未标注') + '</div></td>' +
+      '<td>' + esc(x.org) + '<div class="u">' + esc(x.province) + '</div></td>' +
+      '<td>' + st + '</td><td>' + tag + '</td>' +
+      '<td><a href="' + esc(x.url || '#') + '" target="_blank" rel="noopener">原文 ↗</a></td></tr>';
+  }).join('') : '<tr><td colspan="6">没有符合条件的公告。</td></tr>';
+  $('#mdbody').querySelectorAll('input.mdck').forEach(ck => {
+    ck.addEventListener('change', () => {
+      const id = ck.dataset.id;
+      if(ck.checked) MDSEL.add(id); else MDSEL.delete(id);
+      $('#mdmark').disabled = !MDSEL.size;
+    });
+  });
+  if(list.length > 300) $('#mdnote').textContent = '共 ' + list.length + ' 条命中，只列出前 300 条，用搜索缩小范围。';
 }
 
 function exportCsv(){
   const list = vfilter();
-  const head = ['岗位', '网址', '声明截止日', '核验结果', 'HTTP', '标题命中', '截止日核对', '判定理由', '核验时间'];
+  const head = ['岗位', '网址', '声明截止日', '核验结果', '人工标注', 'HTTP', '标题命中', '截止日核对', '判定理由', '核验时间'];
   const cellv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
   const lines = [head.map(cellv).join(',')].concat(list.map(x => {
     const ck = x.checks || {};
-    return [x.title, x.url, x.claimedDeadline, x.result, ck.http, ck.titleHit ? '是' : '否',
+    return [x.title, x.url, x.claimedDeadline, x.result,
+      markOf(x.id) === 'verified' ? '已核验' : markOf(x.id) === 'unverified' ? '标为未核验' : '',
+      ck.http, ck.titleHit ? '是' : '否',
       ck.deadlineConfirmed === true ? '一致' : ck.deadlineConfirmed === false ? '不符' : '未确认',
       x.reason, x.verifiedAt].map(cellv).join(',');
   }));
@@ -518,7 +793,7 @@ function renderAll(){
   MONROWS = buildMon();
   renderMonSum(); renderMon();
   renderVerifySum(); renderVerify();
-  renderRun();
+  renderRun(); paintMarkStat();
 }
 
 ['#mq','#monFail','#monAuto','#monEmpty'].forEach(s =>
@@ -527,6 +802,78 @@ function renderAll(){
 document.querySelectorAll('input[name=vres]').forEach(r =>
   r.addEventListener('change', () => { VPAGE = 0; renderVerify(); }));
 $('#vcsv').addEventListener('click', exportCsv);
+
+/* ---- 人工标注交互 ---- */
+$('#vselall').addEventListener('change', e => {
+  const on = e.target.checked;
+  const list = vfilter().slice(VPAGE * VPER, VPAGE * VPER + VPER);
+  list.forEach(x => { if(x.id) { on ? VSEL.add(x.id) : VSEL.delete(x.id); } });
+  renderVerify();
+});
+$('#vmarkok').addEventListener('click', async () => {
+  const ids = [...VSEL].filter(Boolean);
+  if(!ids.length) return;
+  applyMark(ids, 'verified');
+  VSEL.clear();
+  if($('#vselall')) $('#vselall').checked = false;
+  renderVerify();
+});
+$('#vmarkback').addEventListener('click', async () => {
+  const ids = [...VSEL].filter(Boolean);
+  if(!ids.length){
+    // 没勾选时撤销全部本机待写回改动
+    if(!confirm('没有勾选任何行。要撤销本机全部未写回的标注吗？')) return;
+    PENDING = {}; saveLocalMarks(); renderVerify(); renderVerifySum();
+    return;
+  }
+  undoMark(ids);
+  VSEL.clear();
+  if($('#vselall')) $('#vselall').checked = false;
+});
+$('#vsync').addEventListener('click', async () => {
+  const btn = $('#vsync'), old = btn.textContent;
+  btn.disabled = true; btn.textContent = '写入中…';
+  try{
+    const sha = await ghPut();
+    MARKS = markPayload().marks;
+    PENDING = {};
+    localStorage.removeItem('weitu_pending_marks');
+    paintMarkStat(); renderVerify(); renderVerifySum();
+    toastAdm('已写回仓库（提交 ' + sha + '）。构建跑完才会同步到公开页面。');
+  }catch(err){
+    toastAdm('写回失败：' + err.message + '。可先「下载标注文件」，我再代提交。');
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
+});
+$('#vdljson').addEventListener('click', downloadMarks);
+$('#mdq').addEventListener('input', () => renderMed());
+$('#mdun').addEventListener('change', () => renderMed());
+$('#mdmark').addEventListener('click', () => {
+  const ids = [...MDSEL].filter(Boolean);
+  if(!ids.length) return;
+  applyMark(ids, 'verified');
+  MDSEL.clear();
+  $('#mdmark').disabled = true;
+  renderMed();
+});
+$('#vpatSave').addEventListener('click', () => {
+  const v = ($('#vpat').value || '').trim();
+  if(!v){ toastAdm('令牌是空的，没保存。'); return; }
+  if(!/^(github_pat_|ghp_)/.test(v) && v.length < 20){
+    toastAdm('这不像 GitHub 令牌，请确认复制完整。'); return;
+  }
+  localStorage.setItem('weitu_pat', v);
+  $('#vpat').value = '';
+  paintMarkStat();
+  toastAdm('令牌已存在本机浏览器。它只用于写 data/verify-manual.json，不会上传到别处。');
+});
+$('#vpatClear').addEventListener('click', () => {
+  localStorage.removeItem('weitu_pat');
+  $('#vpat').value = '';
+  paintMarkStat();
+  toastAdm('已清除本机令牌。');
+});
 
 /* 本标签页内刷新免重输 */
 (async function autoResume(){

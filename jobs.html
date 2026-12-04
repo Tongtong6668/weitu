@@ -220,7 +220,8 @@ function sortView() {
       const ra = rank(a), rb = rank(b);
       if (ra !== rb) return ra - rb;
       if (s === 'status') {
-        const oa = a.verification === '官方已核对' ? 0 : 1, ob = b.verification === '官方已核对' ? 0 : 1;
+        const rank = v => (v === '人工已核验' ? 0 : (v === '官方已核对' ? 1 : 2));
+        const oa = rank(a.verification), ob = rank(b.verification);
         if (oa !== ob) return oa - ob;
       }
     }
@@ -271,6 +272,10 @@ function applyParam() {
   if (p.get('date')) {
     const v = p.get('date');
     if (['soon', 'expired', 'unknown'].indexOf(v) > -1) $('#date').value = v;
+  }
+  if (p.get('category')) {
+    const c = p.get('category');
+    if ([...$('#category').options].some(o => o.value === c)) $('#category').value = c;
   }
   if (p.get('verified') === 'official') $('#verification').value = '官方已核对';
   if (p.get('type') === '线索') $('#verification').value = '汇总线索待核验';

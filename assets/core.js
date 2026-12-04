@@ -351,7 +351,7 @@ function groupName(k) { const g = GROUPS.find(x => x.k === k); return g ? g.n : 
 const DIRS = [
   { n: '疾控公卫', ic: 'shield', q: '疾控' },
   { n: '医疗卫生', ic: 'hospital', q: '医院' },
-  { n: '高校科研', ic: 'cap', q: '学院' },
+  { n: '高校科研', ic: 'cap', cat: '高校科研' },
   { n: '医药企业', ic: 'pill', q: '药业' },
   { n: '卫生管理', ic: 'building', q: '卫生' },
   { n: '健康数据', ic: 'chart', q: '数据' },
@@ -364,47 +364,63 @@ const DIRS = [
    来源文本样式五花八门：'来源标注：10-15k'、'8-15k·13薪'、'8000-12000元/月'、'面议'。
    这里只做格式归一，不补任何原文没有的数字；解析不出就显示原文。 */
 function parseSalary(v) {
-  const raw = String(v == null ? '' : v).replace(/^来源标注[:：]?\s*/, '').trim();
-  if (!raw || /^(未披露|面议|待确认|暂无|详情面议)$/.test(raw)) return { text: '', kind: 'none' };
-  const pick = s => String(s).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  const raw = String(v == null ? '' : v).replace(/^来源标注[:：]?\s*/, '').replace(/\s+/g, ' ').trim();
+  // 三态必须分开：面议是公告写了「可谈」，未明确是公告压根没写，两者不能混为一谈
+  if (!raw || /^(未披露|未注明|未标明|未提及|暂无|待确认|待定|不详|无|—|-|空)$/.test(raw))
+    return { text: '薪资未明确', kind: 'unknown' };
+  if (/面议|面谈|详谈|商议|待议|视经验/.test(raw))
+    return { text: '面议', kind: 'negotiable' };
 
-  let lo = '', hi = '', unit = '';
-  let m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*(k|K|千)/);
-  if (m) { lo = pick(m[1]); hi = pick(m[2]); unit = 'k'; }
-  if (!lo) {
-    m = raw.match(/(\d{4,6})\s*[-~至到]\s*(\d{4,6})\s*(?:元|块)?/);
-    if (m) { lo = pick(+m[1] / 1000); hi = pick(+m[2] / 1000); unit = 'k'; }
+  const pick = s => String(s).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  let lo = '', hi = '', unit = '', m;
+
+  // 10-15k / 8~12千
+  if ((m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*(k|K|千)/))) {
+    lo = pick(m[1]); hi = pick(m[2]); unit = 'k';
   }
-  if (!lo) {
-    m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*万\s*\/?\s*年/);
-    if (m) { lo = pick(m[1]); hi = pick(m[2]); unit = '万/年'; }
+  // 15-20万/年
+  if (!lo && (m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*万\s*\/?\s*年/))) {
+    lo = pick(m[1]); hi = pick(m[2]); unit = '万/年';
   }
-  if (!lo) {
-    m = raw.match(/(\d+(?:\.\d+)?)\s*(k|K|千)/);
-    if (m) { lo = pick(m[1]); unit = 'k'; }
+  // 1-1.2万（未写年，按月薪理解）
+  if (!lo && (m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*万/))) {
+    lo = pick(m[1]); hi = pick(m[2]); unit = '万/月';
   }
-  if (!lo) {
-    // 单个四到六位金额：6000元/月 → 6k
-    m = raw.match(/(\d{4,6})\s*(?:元|块)/);
-    if (m) { lo = pick(+m[1] / 1000); unit = 'k'; }
+  // 8000-12000元/月
+  if (!lo && (m = raw.match(/(\d{4,7})\s*[-~至到]\s*(\d{4,7})\s*(?:元|块)?/))) {
+    lo = pick(+m[1] / 1000); hi = pick(+m[2] / 1000); unit = 'k';
   }
+  // 单个 k
+  if (!lo && (m = raw.match(/(\d+(?:\.\d+)?)\s*(k|K|千)/))) { lo = pick(m[1]); unit = 'k'; }
+  // 单个元：只要四位数以上，避免把 200元/天 的日薪折成 0.2k
+  if (!lo && (m = raw.match(/(\d{4,7})\s*(?:元|块)/))) { lo = pick(+m[1] / 1000); unit = 'k'; }
+  // 裸数字 2000 / 6000：来源表里直接写月薪金额
+  if (!lo && (m = raw.match(/^(\d{4,7})$/))) { lo = pick(+m[1] / 1000); unit = 'k'; }
+
+  // 「0-99k」「0-4k」这类是平台占位值，不代表真实区间，按未明确处理
+  if (lo !== '' && Number(lo) === 0) return { text: '薪资未明确', kind: 'unknown' };
   if (!lo) return { text: raw.slice(0, 22), kind: 'src' };
 
-  // 13薪 / 14薪 只在原文写明时才带上，不推断年终奖
+  // 13薪 / 14薪 只在原文写明时才带，不推算年终奖
   let months = '';
   const mm = raw.match(/(\d{2})\s*薪/);
   if (mm) months = '·' + mm[1] + '薪';
 
-  const body = unit === '万/年' ? lo + (hi ? '-' + hi : '') + '万/年'
-                                : lo + (hi ? '-' + hi : '') + 'k';
+  const body = (unit === '万/年' || unit === '万/月')
+    ? lo + (hi ? '-' + hi : '') + unit
+    : lo + (hi ? '-' + hi : '') + 'k';
   return { text: body + months, kind: 'num' };
 }
 
+/* 薪资一律显示：能解析的显示数值，写「面议」的显示面议，原文没写的显示「薪资未明确」。
+   不补原文没有的数字，也不凭低薪/高薪去推断。 */
 function salaryChip(v) {
   const s = parseSalary(v);
-  if (s.kind === 'none') return '';
-  return '<span class="salary' + (s.kind === 'num' ? '' : ' tbd') +
-    '" title="薪资为来源页面标注，非招聘方承诺；以原公告为准">' + esc(s.text) + '</span>';
+  const cls = s.kind === 'num' ? '' : (s.kind === 'negotiable' ? ' neg' : (s.kind === 'src' ? ' tbd' : ' unk'));
+  const tip = s.kind === 'unknown' ? '原公告未标注薪资，不是本站漏填'
+    : s.kind === 'negotiable' ? '原公告标注面议，实际以面谈为准'
+    : '薪资为来源页面标注，非招聘方承诺；以原公告为准';
+  return '<span class="salary' + cls + '" title="' + tip + '">' + esc(s.text) + '</span>';
 }
 
 function jobCard(j) {
@@ -416,7 +432,8 @@ function jobCard(j) {
     if (d <= 7) return '<span class="dl"><b>剩 ' + d + ' 天</b> · ' + esc(j.deadline) + '</span>';
     return '<span class="dl">截止 ' + esc(j.deadline) + '</span>';
   })() : '<span class="dl">截止日期以原公告为准</span>';
-  const vClass = j.verification === '官方已核对' ? 'v-ok' : 'v-wait';
+  const vOk = j.verification === '官方已核对' || j.verification === '人工已核验';
+  const vClass = vOk ? 'v-ok' : 'v-wait';
   const orgLine = [j.org, j.city || j.province].filter(Boolean).join(' · ') || '单位待确认';
   return '<article class="job" data-id="' + esc(j.id) + '">' +
     '<button class="star" data-star="' + esc(j.id) + '" data-on="' + on + '" title="收藏" aria-label="收藏">' +
@@ -427,7 +444,7 @@ function jobCard(j) {
     '<div class="tags">' +
     '<span>' + esc(j.degreeRaw || '学历待确认') + '</span>' +
     '<span>' + esc(j.type || '类型待确认') + '</span>' +
-    '<span>' + esc(j.employment === '待确认' ? '用工性质待确认' : (j.employment || '').slice(0, 20)) + '</span>' +
+    '<span>' + esc(!j.employment || j.employment === '待确认' ? '用工性质未注明' : j.employment.slice(0, 20)) + '</span>' +
     '<span class="' + vClass + '">' + esc(j.verification || '未核验') + '</span>' +
     (j.isLead ? '<span>自动采集线索</span>' : '') +
     (j._matchVia && $('#majorNote') && $('#majorNote').checked
