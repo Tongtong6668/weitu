@@ -1,0 +1,26 @@
+{
+  "_note": "仅收录本会话中 WebSearch 工具实际返回结果里可确认的官网/招聘栏；每条 evidence_note 指明依据。未经真实搜索返回的域名一律不写入此文件。",
+  "_verified_at": "2026-12-05",
+  "results": [
+    {
+      "name": "山西省人民医院",
+      "province": "山西省",
+      "city": "太原",
+      "official_url": "https://www.sxsrmyy.com/",
+      "recruitment_url": "https://www.sxsrmyy.com/rszp/index.asp",
+      "evidence_url": "https://wjw.shanxi.gov.cn/tzgg/gsgg/202601/t20260126_10048309.shtml",
+      "evidence_note": "WebSearch『山西省人民医院 官方网站 招聘』结果#2 标题‘人事招聘 山西省人民医院’，URL 为 www.sxsrmyy.com/rszp/index.asp；结果#1 公告正文写明‘医院官网:www.sxsrmyy.com’。两条互相印证官网与招聘栏。",
+      "grade_hint": "综合型三甲医院（山西省人社厅公告原文，仅作提示不升级等级）"
+    },
+    {
+      "name": "吉林省人民医院",
+      "province": "吉林省",
+      "city": "长春",
+      "official_url": "https://www.jilinsrmyy.cn/",
+      "recruitment_url": "https://www.jilinsrmyy.cn/news_1/3010.html",
+      "evidence_url": "https://www.jilinsrmyy.cn/news_1/3010.html",
+      "evidence_note": "WebSearch『吉林省人民医院 官网 人才招聘 人事处』结果#1 为该院官网域名 jilinsrmyy.cn 上的博士后招聘公告；结果#3 公告正文写明‘吉林省人民医院官网(www.jilinsrmyy.cn)为本次公告发布网站’。",
+      "grade_hint": "省卫健委直属公立三级甲等综合医院（医院官网公告原文，仅作提示不升级等级）"
+    }
+  ]
+}

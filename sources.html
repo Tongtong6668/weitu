@@ -42,8 +42,9 @@
   </div>
 
   <p class="notice" style="margin:0 0 14px">
-    按职能划分为九类，其中「院校官网」收录各医学高校的官网、人事处与学院招聘入口。标注「官方网址已核验」的入口已实际访问并核对页面标题；标注「官网入口（自动核验受限）」的站点真实存在但拒绝自动化访问；
-    其余为检索入口，打开的是搜索页，不冒充官方原文。未经查阅原文的岗位不会标记为已核验。
+    按职能划分为九类。「医院与医疗机构」收录各省人民医院、市中心医院、县市人民医院、大学附属医院、中医院、妇幼与各类专科医院的官网、招聘栏与报名系统；「院校官网」收录各医学高校的官网、人事处与学院招聘入口；
+    「政府与事业单位」收录各卫健委、人社局的招聘汇总入口。标注「官方网址已核验」的入口已实际访问并核对页面标题；标注「官网入口（自动核验受限）」的站点真实存在但拒绝自动化访问；
+    其余为检索入口，打开的是搜索页，不冒充官方原文。医院等级按原文标注，「待复核」不等于已确认三甲；未经查阅原文的岗位不会标记为已核验。
   </p>
 
   <p class="pubstate">
@@ -140,12 +141,25 @@ function card(r) {
   const n = jobsIdx[r.name] || 0;
   const href = sourceHref(r);
   const seg = (r.desc || '').split('；')[0];
+  // 医院来源：把官网/招聘栏/报名系统的链接可用性明示出来，未知字段不显示。
+  // 这些扩展字段由 build_home.py 从 Excel 数据源并入，旧来源没有就整段跳过。
+  const links = [];
+  if (r.fromExcel && r.group === 'hospital') {
+    if (r.officialUrl) links.push('官网');
+    if (r.recruitmentUrl) links.push('招聘栏');
+    if (r.applicationUrl) links.push('报名系统');
+  }
+  const linkLine = links.length
+    ? '<p class="s-links">入口：' + links.map(x => '<span class="on">' + esc(x) + '</span>').join('') +
+      (!r.recruitmentUrl && !r.officialUrl ? '<span class="off">待核验</span>' : '') + '</p>'
+    : '';
   return '<div class="sourcecard">' +
     '<div class="schead"><span class="s-badge ' + badgeClass(r) + '">' + esc(r.badge || '来源入口') + '</span>' +
     '<span class="s-region">' + esc(groupName(r.group)) + ' · ' + esc(r.region || '全国') + '</span></div>' +
     '<h3>' + esc(r.name) + '</h3>' +
     '<p class="s-desc">' + esc(seg) + '</p>' +
     '<div class="s-tags">' + (r.tags || []).slice(0, 4).map(t => '<span>' + esc(t) + '</span>').join('') + '</div>' +
+    linkLine +
     '<p class="s-ev">' + esc(r.evidence || '') + ' ' + linkNote(r) + ' · 本库收录 ' + n + ' 条</p>' +
     '<div class="s-foot">' +
     '<a href="' + esc(href) + '" target="_blank" rel="noopener noreferrer" class="primary" ' +

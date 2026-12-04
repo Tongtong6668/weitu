@@ -185,6 +185,9 @@ a.stat:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 .s-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px}
 .s-tags span{background:#f2f6f4;color:#54706a;font-size:11.5px;padding:2px 7px;border-radius:5px}
 .s-ev{font-size:11.5px;color:#8fa39e;margin-top:9px}
+.s-links{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:11px;color:#8fa39e}
+.s-links .on{background:#e8f4ee;color:#2c7a58;padding:2px 7px;border-radius:5px}
+.s-links .off{background:#fdf0e6;color:#a35b20;padding:2px 7px;border-radius:5px}
 .s-foot{display:flex;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid #eef3f0}
 .s-foot a,.s-foot button{font-size:13px;padding:6px 12px}
 
