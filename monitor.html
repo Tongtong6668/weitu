@@ -189,7 +189,8 @@ function render(){
       '<td>' + esc(r.cat||'—') + '</td>' +
       '<td>' + (r.auto ? '<span class="st ok">已接入</span>' : '<span class="st wait">仅导航</span>') + '</td>' +
       '<td>' + (r.checked ? esc(fmtTime(r.checked)) : '<span class="u">无记录</span>') + '</td>' +
-      '<td>' + stTag(r.status) + '</td>' +
+      '<td>' + stTag(r.status) + (r.status==='ok' && r.auto && !r.found
+        ? '<div class="u">成功但未抓到链接</div>' : '') + '</td>' +
       '<td>' + (r.auto ? esc(String(r.found||0)) : '—') + '</td>' +
       '<td>' + reason + '</td>' +
       '</tr>';
