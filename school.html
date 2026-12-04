@@ -8,6 +8,16 @@
 <link rel="stylesheet" href="assets/app.css">
 <link rel="icon" type="image/png" href="assets/logo-mark.png">
 <link rel="apple-touch-icon" href="assets/logo-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="卫途 WEITU">
+<meta property="og:title" content="院校详情 · 卫途 WEITU">
+<meta property="og:description" content="查看院校的学院列表、官网入口与招聘公告。">
+<meta property="og:url" content="https://tongtong6668.github.io/weitu/school.html">
+<meta property="og:image" content="https://tongtong6668.github.io/weitu/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
 <script src="assets/stats.js" defer></script>
 </head>
 <body>
@@ -112,10 +122,19 @@ function paintPanel(r){
 function card(n){
   const st = n.deepStatus || n.status || '待核验';
   const cls = st === '在招' ? 'site' : (st === '已截止' ? 'off' : 'warn');
+  // 截止日期只显示解析到的那一个，并标明来自正文还是附件；没有就空着
+  const dl = n.deadline
+    ? '<span class="dl" title="'+esc(n.deadlineSource||'')+'">截止 '+esc(n.deadline)+
+      (n.deadlineSource?' · 来自'+esc(n.deadlineSource):'')+'</span>'
+    : '<span class="dl muted">正文与附件均未写截止日期</span>';
+  const jn = (n.jobNames&&n.jobNames.length)
+    ? '<div class="jnames">岗位：'+n.jobNames.map(esc).join('、')+(n.jobN>n.jobNames.length?' 等 '+n.jobN+' 个':'')+'</div>'
+    : '';
   return '<article class="job"><div class="uhead"><span class="s-badge '+cls+'">'+esc(st)+'</span>'+
-    '<span class="up">'+(n.date?esc(n.date):'发布日期待确认')+'</span></div>'+
-    '<h3>'+esc(n.title||'(未识别标题)')+'</h3>'+
-    '<div class="foot"><span>'+esc(n.province||'')+' · '+esc(n.school||'')+'</span>'+
+    '<span class="up">'+(n.date?'发布 '+esc(n.date):'发布日期待确认')+
+    (n.jobN?' · 拆出 '+n.jobN+' 个岗位':'')+'</span></div>'+
+    '<h3>'+esc(n.title||'(未识别标题)')+'</h3>'+ jn +
+    '<div class="foot">'+dl+
     (n.url?'<a class="go" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer">查看原公告 ↗</a>':'<span class="go muted">无原文链接</span>')+
     '</div></article>';
 }

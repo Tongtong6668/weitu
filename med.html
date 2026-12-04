@@ -8,6 +8,16 @@
 <link rel="stylesheet" href="assets/app.css">
 <link rel="icon" type="image/png" href="assets/logo-mark.png">
 <link rel="apple-touch-icon" href="assets/logo-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="卫途 WEITU">
+<meta property="og:title" content="全国医学高校 · 卫途 WEITU">
+<meta property="og:description" content="按省份与学院类型浏览全国医学相关院校，查看本校学院入口与招聘公告。">
+<meta property="og:url" content="https://tongtong6668.github.io/weitu/med.html">
+<meta property="og:image" content="https://tongtong6668.github.io/weitu/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
 <script src="assets/stats.js" defer></script>
 </head>
 <body>
@@ -37,6 +47,8 @@
   </p>
 
   <div class="stats" id="stats"></div>
+
+  <p class="pubstate" id="deepNote" hidden></p>
 
   <div class="filters">
     <div class="fields">
@@ -77,6 +89,7 @@ markNav();
 
 const PAGE = 24;
 let UNIV = [], IDX = {}, view = [], shown = PAGE, provF = '';
+const EXPAND = new Set();   // 已展开学院列表的院校（按校名记，切筛选也不丢）
 
 const TYPE_ORDER = ['公共卫生','医学','基础医学','临床医学','护理','中医药','医学技术','卫生健康','其他'];
 
@@ -86,21 +99,33 @@ function linkChip(href, label, cls) {
 }
 
 function card(r) {
-  const cols = (r.c || []).slice(0, 6).map(c =>
+  const all = r.c || [];
+  const open = EXPAND.has(r.u);
+  const show = open ? all : all.slice(0, 6);
+  const cols = show.map(c =>
     '<a class="ucol" href="' + esc(c.u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(c.n) + '">' +
     '<b>' + esc(c.n) + '</b><span>' + esc(c.t) + '</span></a>').join('');
   const st = r.sd === 3 ? ['site', '已核验'] : (r.sd === 2 ? ['warn', '部分核验'] : ['warn', '待补充']);
+  const cnt = all.length
+    ? '<p class="ccount">学院入口 ' + all.length + ' 个 · 已展示 ' + show.length + ' 个' +
+      (all.length > 6 ? (open ? '（已全部展开）' : '（其余 ' + (all.length - 6) + ' 个可展开）') : '（已全部展示）') + '</p>'
+    : '';
   return '<article class="ucard">' +
     '<div class="uhead"><span class="s-badge ' + st[0] + '">' + st[1] + '</span>' +
     '<span class="up">' + esc(r.p) + (r.city ? ' · ' + esc(r.city) : '') + ' · ' + esc(r.lv) + '</span></div>' +
     '<h3>' + esc(r.u) + '</h3>' +
     (r.aka && r.aka.length ? '<p class="uaka">曾用名：' + r.aka.map(esc).join('、') + '</p>' : '') +
     '<div class="ulinks">' + linkChip(r.site, '学校官网') + linkChip(r.hr, '人事处') + linkChip(r.rz, '人才招聘') + '</div>' +
+    cnt +
     (cols ? '<div class="ucols">' + cols + '</div>' : '<p class="unone">未找到可核验的学院官网入口</p>') +
+    (all.length > 6
+      ? '<button type="button" class="cmore" data-expand="' + esc(r.u) + '">' +
+        (open ? '收起学院列表 ▴' : '展开全部 ' + all.length + ' 个学院 ▾') + '</button>'
+      : '') +
     '<div class="ufoot"><span>' + (r.n ? '待核验公告 ' + r.n + ' 条' : '暂无收录公告') + '</span>' +
     '<span>' + (r.chk ? '核验 ' + esc(r.chk) : '') + '</span></div>' +
     '<div class="ucard-actions">' +
-    '<a class="btn-detail" href="school.html?i=' + r._idx + '">查看本校招聘公告 ›</a>' +
+    '<a class="btn-detail" href="school.html?i=' + r._idx + '">进入院校详情 ›</a>' +
     '<a class="btn-fav" href="jobs.html?q=' + encodeURIComponent(r.u) + '">本校岗位</a>' +
     '</div>' +
     '</article>';
@@ -141,10 +166,24 @@ function renderStats() {
     ['院校总数', IDX.total || 0, '按省逐校建档'],
     ['覆盖省份', Object.keys(IDX.provinces || {}).length, '省级行政区'],
     ['已核验学院页', IDX.college || 0, '学院官网入口'],
-    ['待核验公告', IDX.jobs || 0, '非实际在招岗位'],
+    ['待核验公告', IDX.jobs || 0, '已发现，未读正文'],
+    ['已解析岗位', IDX.deepJobs || 0, '读过正文或附件'],
+    ['明确截止日', IDX.deadlineFound || 0, '原文写明可查'],
   ];
   $('#stats').innerHTML = cards.map(([k, v, s]) =>
     '<div class="stat"><strong>' + v + '</strong><span>' + k + '</span><span class="sub">' + s + '</span></div>').join('');
+  // 已解析公告的状态分布单独说清楚：待核验 ≠ 在招
+  const note = $('#deepNote');
+  if (note) {
+    if (!IDX.deepNotices) { note.hidden = true; }
+    else {
+      note.hidden = false;
+      note.innerHTML = '已深度解析 <b>' + IDX.deepNotices + '</b> 条公告（共 ' + (IDX.notices || 0) +
+        ' 条）：其中原文明确"仍在报名期" <b>' + (IDX.deepOpen || 0) + '</b> 条，已截止 <b>' +
+        (IDX.deepClosed || 0) + '</b> 条，其余 <b>' + (IDX.deepUnknown || 0) +
+        '</b> 条原文未写截止日期——这部分只是已发现的公告，<b>不当作在招岗位</b>。';
+    }
+  }
 }
 
 $('#provbar').addEventListener('click', e => {
@@ -158,6 +197,15 @@ $('#provbar').addEventListener('click', e => {
   shown = PAGE; if (id === 'fp') { provF = $('#fp').value; renderProv(); } render();
 }));
 $('#more').addEventListener('click', () => { shown += PAGE; render(); });
+
+/* 学院列表就地展开/收起：不跳页、不重载数据 */
+$('#grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-expand]');
+  if (!b) return;
+  const k = b.dataset.expand;
+  if (EXPAND.has(k)) EXPAND.delete(k); else EXPAND.add(k);
+  render();
+});
 
 (async () => {
   try {

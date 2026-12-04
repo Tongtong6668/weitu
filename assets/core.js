@@ -101,8 +101,48 @@ async function loadHome(force) {
   return HOME;
 }
 
+/* 分片加载状态：对外暴露成功率与失败分片，页面据此提示"数据不完整" */
+W.shard = { total: 0, ok: 0, fail: 0, retried: 0, failedFiles: [], complete: true };
+
+/* 单个分片取数：失败自动重试（默认 3 次，指数退避）。
+   重试仍失败则抛出，由调用方记入失败清单——绝不静默当作空数组。 */
+async function fetchShard(file, tries) {
+  const n = tries || 3;
+  let last = null;
+  for (let i = 0; i < n; i++) {
+    try {
+      const url = i === 0 ? file : file + '?r=' + Date.now() + '-' + i;
+      const r = await fetch(url, i === 0 ? { cache: 'default' } : { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const arr = await r.json();
+      if (!Array.isArray(arr)) throw new Error('分片格式异常');
+      if (i > 0) W.shard.retried++;
+      return arr;
+    } catch (e) {
+      last = e;
+      if (i < n - 1) await new Promise(res => setTimeout(res, 400 * (i + 1)));
+    }
+  }
+  throw last || new Error('分片读取失败');
+}
+
+function shardMeta() {
+  const s = W.shard;
+  return {
+    total: s.total, ok: s.ok, fail: s.fail, retried: s.retried,
+    failedFiles: s.failedFiles.slice(), complete: s.complete && s.fail === 0,
+    rate: s.total ? Math.round(s.ok / s.total * 100) : 0
+  };
+}
+
+function emitShard() {
+  try {
+    document.dispatchEvent(new CustomEvent('weitu:shard', { detail: shardMeta() }));
+  } catch (e) { /* 忽略：老浏览器无 CustomEvent 构造 */ }
+}
+
 /* 岗位大厅分片流式加载：第一片到达即可渲染首屏，其余片并发补齐
-   onPart(records, loadedChunks, totalChunks) */
+   onPart(records, loadedChunks, totalChunks, meta) */
 async function loadJobsStream(onPart, idx) {
   if (!idx) idx = await fetchJSON('data/jobs/index.json', null);
   if (!idx) throw new Error('分片索引读取失败');
@@ -110,21 +150,54 @@ async function loadJobsStream(onPart, idx) {
   for (let i = 0; i < idx.count; i++) {
     files.push('data/jobs/p' + String(i).padStart(2, '0') + '.json');
   }
-  const first = await fetchJSON(files[0], []);
-  if (onPart) onPart(first, 1, idx.count);
+  W.shard = { total: idx.count, ok: 0, fail: 0, retried: 0, failedFiles: [], complete: true };
+  const first = await fetchShard(files[0]);
+  W.shard.ok++;
+  if (onPart) onPart(first, 1, idx.count, shardMeta());
+
   const queue = files.slice(1);
   let loaded = 1;
   const worker = async () => {
     while (queue.length) {
       const f = queue.shift();
-      let part = [];
-      try { part = await fetchJSON(f, []); } catch (e) { part = []; }
+      let part = null;
+      try {
+        part = await fetchShard(f);
+        W.shard.ok++;
+      } catch (e) {
+        part = [];
+        W.shard.fail++;
+        W.shard.failedFiles.push(f);
+      }
       loaded++;
-      if (onPart) onPart(part, loaded, idx.count);
+      W.shard.complete = loaded >= idx.count && W.shard.fail === 0;
+      if (onPart) onPart(part, loaded, idx.count, shardMeta());
     }
   };
   await Promise.all([worker(), worker(), worker()]);
+  emitShard();
   return idx;
+}
+
+/* 只重试失败的分片，成功后把记录交回页面追加（不重拉全库） */
+async function retryFailedShards() {
+  const list = W.shard.failedFiles.slice();
+  if (!list.length) return { fixed: 0, still: 0, records: [] };
+  const records = [];
+  let fixed = 0;
+  for (const f of list) {
+    try {
+      const arr = await fetchShard(f, 2);
+      records.push.apply(records, arr);
+      W.shard.ok++;
+      W.shard.fail--;
+      W.shard.failedFiles = W.shard.failedFiles.filter(x => x !== f);
+      fixed++;
+    } catch (e) { /* 仍失败，保留在清单里 */ }
+  }
+  W.shard.complete = W.shard.fail === 0;
+  emitShard();
+  return { fixed: fixed, still: W.shard.fail, records: records };
 }
 
 /* 需要全库的页面（我的收藏、来源统计）走这里，同分片口径 */
@@ -239,6 +312,7 @@ const ICON = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l4 2"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/>',
   shield: '<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  verified: '<path d="M12 3.2l2.3 1.7 2.8-.2 1 2.6 2.3 1.7-1 2.6 1 2.6-2.3 1.7-1 2.6-2.8-.2L12 20.8l-2.3-1.7-2.8.2-1-2.6L3.6 15l1-2.6-1-2.6 2.3-1.7 1-2.6 2.8.2z"/><path d="m9.2 12.2 2 2 3.6-3.8"/>',
   hospital: '<path d="M4 21V8l8-5 8 5v13"/><path d="M9.5 21v-5h5v5"/><path d="M12 8v4M10 10h4"/>',
   cap: '<path d="M2 9.5 12 5l10 4.5-10 4.5z"/><path d="M6 12v4.5c0 1.7 2.7 3 6 3s6-1.3 6-3V12"/>',
   pill: '<rect x="3.5" y="9" width="17" height="6.5" rx="3.2" transform="rotate(-45 12 12.25)"/>',
@@ -286,6 +360,48 @@ const DIRS = [
 ];
 
 /* ---------------- 岗位卡片 ---------------- */
+/* ---------------- 薪资 ----------------
+   来源文本样式五花八门：'来源标注：10-15k'、'8-15k·13薪'、'8000-12000元/月'、'面议'。
+   这里只做格式归一，不补任何原文没有的数字；解析不出就显示原文。 */
+function parseSalary(v) {
+  const raw = String(v == null ? '' : v).replace(/^来源标注[:：]?\s*/, '').trim();
+  if (!raw || /^(未披露|面议|待确认|暂无|详情面议)$/.test(raw)) return { text: '', kind: 'none' };
+  const pick = s => String(s).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+
+  let lo = '', hi = '', unit = '';
+  let m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*(k|K|千)/);
+  if (m) { lo = pick(m[1]); hi = pick(m[2]); unit = 'k'; }
+  if (!lo) {
+    m = raw.match(/(\d{4,6})\s*[-~至到]\s*(\d{4,6})\s*(?:元|块)?/);
+    if (m) { lo = pick(+m[1] / 1000); hi = pick(+m[2] / 1000); unit = 'k'; }
+  }
+  if (!lo) {
+    m = raw.match(/(\d+(?:\.\d+)?)\s*[-~至到]\s*(\d+(?:\.\d+)?)\s*万\s*\/?\s*年/);
+    if (m) { lo = pick(m[1]); hi = pick(m[2]); unit = '万/年'; }
+  }
+  if (!lo) {
+    m = raw.match(/(\d+(?:\.\d+)?)\s*(k|K|千)/);
+    if (m) { lo = pick(m[1]); unit = 'k'; }
+  }
+  if (!lo) return { text: raw.slice(0, 22), kind: 'src' };
+
+  // 13薪 / 14薪 只在原文写明时才带上，不推断年终奖
+  let months = '';
+  const mm = raw.match(/(\d{2})\s*薪/);
+  if (mm) months = '·' + mm[1] + '薪';
+
+  const body = unit === '万/年' ? lo + (hi ? '-' + hi : '') + '万/年'
+                                : lo + (hi ? '-' + hi : '') + 'k';
+  return { text: body + months, kind: 'num' };
+}
+
+function salaryChip(v) {
+  const s = parseSalary(v);
+  if (s.kind === 'none') return '';
+  return '<span class="salary' + (s.kind === 'num' ? '' : ' tbd') +
+    '" title="薪资为来源页面标注，非招聘方承诺；以原公告为准">' + esc(s.text) + '</span>';
+}
+
 function jobCard(j) {
   const on = isSaved(j.id) ? '1' : '0';
   const dl = j.deadline ? (() => {
@@ -302,7 +418,7 @@ function jobCard(j) {
     '<svg viewBox="0 0 24 24" width="17" height="17" fill="' + (on === '1' ? 'currentColor' : 'none') +
     '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 2.5 5.6 6 .8-4.4 4.2 1.1 6-5.2-3-5.2 3 1.1-6L3.5 10.4l6-.8z"/></svg></button>' +
     '<h3>' + esc(j.title) + '</h3>' +
-    '<div class="orgline">' + esc(orgLine) + '</div>' +
+    '<div class="orgline">' + esc(orgLine) + salaryChip(j.salary) + '</div>' +
     '<div class="tags">' +
     '<span>' + esc(j.degreeRaw || '学历待确认') + '</span>' +
     '<span>' + esc(j.type || '类型待确认') + '</span>' +

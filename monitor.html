@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数据监控 · 卫途 WEITU</title>
+<meta name="description" content="卫途数据监控：每个采集来源的最近检查时间、成功状态、失败原因与重试情况；采集与页面构建的最近成功、最近失败时间。">
+<link rel="stylesheet" href="assets/app.css">
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="apple-touch-icon" href="assets/logo-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="卫途数据监控">
+<meta property="og:description" content="逐来源的采集状态、失败原因与重试记录，以及数据发布状态。">
+<meta property="og:image" content="https://tongtong6668.github.io/weitu/assets/og-cover.png">
+<meta property="og:url" content="https://tongtong6668.github.io/weitu/monitor.html">
+<meta name="twitter:card" content="summary_large_image">
+<script src="assets/stats.js" defer></script>
+</head>
+<body>
+
+<header>
+  <nav>
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途 WEITU · 公共卫生职业导航" width="139" height="44"></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">找岗位</a>
+      <a href="sources.html">求职导航</a>
+      <a href="med.html">医学高校</a>
+      <a href="monitor.html">数据监控</a>
+      <a href="me.html">我的</a>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <div class="secthead" style="margin-top:4px">
+    <h2 style="font-size:22px">数据监控</h2>
+    <span class="more" id="monStamp">正在载入…</span>
+  </div>
+
+  <p class="notice" style="margin:0 0 14px">
+    这一页只讲采集本身：哪些来源接了自动采集、这一轮成没成、失败卡在哪里。
+    <b>「导航收录」不等于「已接入自动采集」</b>，两栏分开计数，不混算。
+    状态来自最近一次实际运行记录；没有运行记录的一律显示「未采集过」，不推测。
+  </p>
+
+  <p class="pubstate" id="monHealth" hidden></p>
+
+  <div class="monsum" id="monSum"></div>
+
+  <div class="monbar">
+    <input id="mq" type="search" placeholder="搜索来源名称或网址，如 疾控 / sz.gov.cn">
+    <label class="chk" style="display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap">
+      <input type="checkbox" id="onlyFail"> 只看失败
+    </label>
+    <label class="chk" style="display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap">
+      <input type="checkbox" id="onlyAuto"> 只看已接入采集
+    </label>
+    <button type="button" id="mreload">重新读取</button>
+  </div>
+
+  <div class="monwrap">
+    <table class="mon">
+      <thead>
+        <tr>
+          <th>来源</th>
+          <th>类别 / 地区</th>
+          <th>接入</th>
+          <th>最近检查</th>
+          <th>状态</th>
+          <th>发现</th>
+          <th>失败原因 / 重试</th>
+        </tr>
+      </thead>
+      <tbody id="monBody"><tr><td colspan="7">正在载入…</td></tr></tbody>
+    </table>
+  </div>
+
+  <p class="notice" style="margin-top:14px">
+    重试规则：单个地址最多请求 3 次（首次 + 2 次重试，间隔递增）。三次都失败才记为失败，并把异常原因原文留在表里。
+    失败不会删除已有数据，也不会阻断其他来源——上一版数据照常在线，直到下一次采集成功才替换。
+    截至当前，收录来源里仍有相当一部分只做导航、没有接入自动采集，这部分不会产生岗位记录。
+  </p>
+</main>
+
+<div class="tabbar"><div class="in">
+  <a href="index.html"><span class="ic" id="tb1"></span>首页</a>
+  <a href="jobs.html"><span class="ic" id="tb2"></span>找岗位</a>
+  <a href="sources.html"><span class="ic" id="tb3"></span>导航</a>
+  <a href="me.html"><span class="ic" id="tb4"></span>我的</a>
+</div></div>
+
+<footer>
+  卫途 HEALTH CAREERS · 独立职业信息索引，非招聘单位官方网站。发现失效链接请联系 <a href="mailto:t17797700866@163.com">t17797700866@163.com</a>
+</footer>
+
+<script src="assets/core.js"></script>
+<script>
+markNav();
+[['tb1','home'],['tb2','search'],['tb3','compass'],['tb4','user']].forEach(([id,n])=>{
+  const el=$('#'+id); if(el) el.innerHTML=icon(n,19);
+});
+
+let ST = null, ROWS = [];
+
+function hostOf(u){
+  try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return ''; }
+}
+function stTag(s){
+  if(s==='ok') return '<span class="st ok">成功</span>';
+  if(s==='fail') return '<span class="st fail">失败</span>';
+  return '<span class="st wait">未采集过</span>';
+}
+
+function build(){
+  const items = (ST.items||[]).slice();
+  const a = ST.channel_a_detail||[], b = ST.channel_b_detail||[];
+  const aByHost={}, bByHost={};
+  a.forEach(d=>{ const h=hostOf(d.url); if(h) aByHost[h]=d; });
+  b.forEach(d=>{ const h=hostOf(d.url); if(h&&!bByHost[h]) bByHost[h]=d; });
+
+  ROWS = items.map(x=>{
+    const h = hostOf(x.url);
+    const da = aByHost[h], db = bByHost[h];
+    return {
+      name: x.name||'', url: x.url||'', cat: [x.category,x.region].filter(Boolean).join(' · '),
+      auto: !!x.auto, status: x.status||'nav-only',
+      checked: x.last_checked||'', error: x.error||'',
+      found: (da&&da.found)||(db&&db.found)||x.found||0,
+      attempts: (da&&da.attempts)||(db&&db.attempts)||null,
+      seconds: (da&&da.seconds)||(db&&db.seconds)||null
+    };
+  });
+
+  // 通道里有、导航里没有的来源（额外接入的站点）也列出来，否则统计对不上
+  const seen = new Set(ROWS.map(r=>hostOf(r.url)));
+  a.forEach(d=>{
+    const h=hostOf(d.url);
+    if(h && !seen.has(h)){
+      seen.add(h);
+      ROWS.push({name:d.name||d.url,url:d.url,cat:'通道 A · 额外接入',auto:true,
+        status:d.status||'fail',checked:d.checked_at||'',error:d.error||'',
+        found:d.found||0,attempts:d.attempts,seconds:d.seconds});
+    }
+  });
+
+  ROWS.sort((x,y)=>{
+    const score = r => r.status==='fail'?0:(r.auto?(r.status==='ok'?1:2):3);
+    return score(x)-score(y) || (x.name||'').localeCompare(y.name||'','zh');
+  });
+}
+
+function render(){
+  const q = ($('#mq').value||'').trim().toLowerCase();
+  const of_ = $('#onlyFail').checked, oa = $('#onlyAuto').checked;
+  const list = ROWS.filter(r=>{
+    if(of_ && r.status!=='fail') return false;
+    if(oa && !r.auto) return false;
+    if(q){
+      const hay = (r.name+' '+r.url+' '+r.cat).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  });
+  $('#monStamp').textContent = list.length + ' / ' + ROWS.length + ' 条来源' +
+    (ST.built_at ? ' · 汇总于 ' + fmtTime(ST.built_at) : '');
+  if(!list.length){
+    $('#monBody').innerHTML = '<tr><td colspan="7">没有符合条件的来源。</td></tr>';
+    return;
+  }
+  $('#monBody').innerHTML = list.map(r=>{
+    const retry = r.status==='fail'
+      ? (r.attempts ? '共尝试 ' + r.attempts + ' 次' : '多次重试后仍失败')
+      : (r.seconds ? '耗时 ' + r.seconds + 's' : '—');
+    const reason = r.status==='fail'
+      ? '<div>' + esc((r.error||'原因未记录').slice(0,120)) + '</div><div class="u">' + esc(retry) + '</div>'
+      : '<span class="u">' + esc(retry) + '</span>';
+    return '<tr>' +
+      '<td><div><b>' + esc(r.name) + '</b></div><div class="u">' + esc(r.url||'') + '</div></td>' +
+      '<td>' + esc(r.cat||'—') + '</td>' +
+      '<td>' + (r.auto ? '<span class="st ok">已接入</span>' : '<span class="st wait">仅导航</span>') + '</td>' +
+      '<td>' + (r.checked ? esc(fmtTime(r.checked)) : '<span class="u">无记录</span>') + '</td>' +
+      '<td>' + stTag(r.status) + '</td>' +
+      '<td>' + (r.auto ? esc(String(r.found||0)) : '—') + '</td>' +
+      '<td>' + reason + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+async function loadHealth(){
+  const box = $('#monHealth');
+  const [h, v] = await Promise.all([
+    fetchJSON('data/health.json', null),
+    fetchJSON('data/version.json', null)
+  ]);
+  if(!h){ box.hidden = true; return; }
+  box.hidden = false;
+  box.className = 'pubstate' + (h.publish_blocked ? ' pubbad' : '');
+  const rows = [
+    '最近一次成功发布 ' + (h.last_success_at ? fmtTime(h.last_success_at) + '（' + ageText(h.last_success_at) + '）' : '无记录'),
+    '最近构建 ' + (h.last_build_at ? fmtTime(h.last_build_at) : '无记录'),
+    '最近一次失败 ' + (h.last_fail_at ? fmtTime(h.last_fail_at) : '无记录')
+  ];
+  let extra = '';
+  if(h.publish_blocked){
+    extra = '<br><b>最近一次运行被发布闸门拦住</b>：' + esc(h.last_fail_reason || '原因未记录') +
+      '。线上仍是上一版数据（来自 ' + esc(h.data_kept_from || h.last_success_at || '此前提交') + '）。';
+  }else if(h.last_fail_reason){
+    extra = '<br>失败原因（已恢复）：' + esc(h.last_fail_reason);
+  }
+  if(h.last_fail_run) extra += ' <a href="' + esc(h.last_fail_run) + '" target="_blank" rel="noopener noreferrer">运行日志 ↗</a>';
+  box.innerHTML = rows.join(' · ') + (v && v.version ? ' · 数据版本 ' + esc(v.version) : '') + extra;
+}
+
+async function load(force){
+  try{
+    if(force) ST = null;
+    ST = ST || await fetchJSON('data/source-status.json', null, !!force);
+    if(!ST) throw new Error('source-status.json 读取失败');
+    build();
+    const r = ST.round||{};
+    const cell=(v,l)=>'<div><b>'+esc(String(v==null?'—':v))+'</b><span>'+esc(l)+'</span></div>';
+    $('#monSum').innerHTML =
+      cell(r.sources_total,'全部收录来源') +
+      cell(r.sources_auto,'已接入自动采集') +
+      cell(r.sources_ok,'本轮成功') +
+      cell(r.sources_fail,'本轮失败') +
+      cell(r.pending_total==null?'—':r.pending_total,'累计待核验') +
+      cell(r.notices_added==null?'—':r.notices_added,'院校新增公告');
+    render();
+  }catch(e){
+    $('#monBody').innerHTML = '<tr><td colspan="7">读取失败：' + esc(e.message) + '</td></tr>';
+    $('#monStamp').textContent = '读取失败';
+  }
+}
+
+$('#mq').addEventListener('input', render);
+$('#onlyFail').addEventListener('change', render);
+$('#onlyAuto').addEventListener('change', render);
+$('#mreload').addEventListener('click', async ()=>{
+  const b=$('#mreload'); b.disabled=true; b.textContent='读取中…';
+  await load(true);
+  b.disabled=false; b.textContent='重新读取'; toast('已读取最新采集状态');
+});
+
+load();
+loadHealth();
+</script>
+</body>
+</html>

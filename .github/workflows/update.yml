@@ -5,6 +5,12 @@ name: 卫途 · 岗位与院校来源更新
 # 2) 每周一 03:00 全量重核验院校入口
 # 3) 手动：Actions 页 Run workflow
 # 4) 页面按钮：新建标题以 [更新岗位] 开头的 Issue，仅仓库所有者/协作者可触发
+#
+# 发布策略（严格）：
+#   采集步骤失败 → 继续跑，日志留存
+#   构建失败     → 不发布，回滚到上一版已提交数据
+#   完整性检查失败 → 不发布，回滚
+#   三项全过     → 才写 version.json 并提交
 
 on:
   schedule:
@@ -76,53 +82,101 @@ jobs:
               body: '采集任务仅允许仓库所有者或授权协作者通过 Issue 触发。本次未执行采集。'
             });
 
+      # 发布失败要能退回，所以先把当前已提交的数据整份留一份副本
+      - name: 备份上一版线上数据
+        id: backup
+        run: |
+          mkdir -p logs /tmp/data_prev
+          rm -rf /tmp/data_prev && cp -a data /tmp/data_prev
+          echo "prev_commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "备份完成：$(find /tmp/data_prev -type f | wc -l) 个文件"
+
       - name: 记录本次运行
         run: |
-          mkdir -p logs
           echo "$(date '+%Y-%m-%d %H:%M:%S %z') | event=${{ github.event_name }} | trigger=${{ github.event.schedule || github.event.inputs.reason || 'issue' }} | sha=${GITHUB_SHA:0:12}" >> logs/collect-runs.log
 
       - name: 全量重核验院校入口（仅每周一 03:00）
         if: github.event.schedule == '0 19 * * 0'
+        continue-on-error: true
         run: |
-          python scripts/med_discover.py a || python scripts/med_discover.py a
-          python scripts/med_discover.py b || python scripts/med_discover.py b
-          python scripts/med_discover.py c || python scripts/med_discover.py c
+          set -o pipefail
+          python scripts/med_discover.py a 2>&1 | tee -a logs/step-med-discover.log
+          python scripts/med_discover.py b 2>&1 | tee -a logs/step-med-discover.log
+          python scripts/med_discover.py c 2>&1 | tee -a logs/step-med-discover.log
 
       - name: 全量刷新所有已解析公告的发布日期与截止日期（仅每周一）
         if: github.event.schedule == '0 19 * * 0'
+        continue-on-error: true
         run: |
-          python scripts/med_deep.py 0 --refresh || python scripts/med_deep.py 0 --refresh
+          set -o pipefail
+          python scripts/med_deep.py 0 --refresh 2>&1 | tee -a logs/step-med-deep-refresh.log
 
-      - name: 采集疾控与招聘平台线索（失败重试一次）
+      - name: 采集疾控与招聘平台线索
+        id: s_collect2
+        continue-on-error: true
         run: |
-          python scripts/collect2.py || python scripts/collect2.py
+          set -o pipefail
+          python scripts/collect2.py 2>&1 | tee -a logs/step-collect2.log \
+            || python scripts/collect2.py 2>&1 | tee -a logs/step-collect2.log
 
-      - name: 采集院校招聘公告（失败重试一次）
+      - name: 采集院校招聘公告
+        id: s_collect_med
+        continue-on-error: true
         run: |
-          python scripts/collect_med.py || python scripts/collect_med.py
+          set -o pipefail
+          python scripts/collect_med.py 2>&1 | tee -a logs/step-collect-med.log \
+            || python scripts/collect_med.py 2>&1 | tee -a logs/step-collect-med.log
 
-      - name: 深度解析公告正文与附件（每日增量 60 条，约 3 天覆盖一轮）
+      - name: 解析公众号单篇公告（人工确认过的文章地址）
+        id: s_wechat
+        continue-on-error: true
         run: |
-          python scripts/med_deep.py 60 || python scripts/med_deep.py 60
+          set -o pipefail
+          python scripts/collect_wechat.py 2>&1 | tee -a logs/step-wechat.log \
+            || python scripts/collect_wechat.py 2>&1 | tee -a logs/step-wechat.log
 
-      - name: 机器核验有截止日岗位（打开官网原文核对，分批 120 条/次）
+      - name: 深度解析公告正文与附件（每日增量 200 条）
+        id: s_deep
+        continue-on-error: true
         run: |
-          python scripts/verify_jobs.py --limit 120 || python scripts/verify_jobs.py --limit 120
+          set -o pipefail
+          python scripts/med_deep.py 200 2>&1 | tee -a logs/step-med-deep.log \
+            || python scripts/med_deep.py 200 2>&1 | tee -a logs/step-med-deep.log
 
+      - name: 机器核验有截止日岗位
+        id: s_verify
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python scripts/verify_jobs.py --limit 120 2>&1 | tee -a logs/step-verify.log \
+            || python scripts/verify_jobs.py --limit 120 2>&1 | tee -a logs/step-verify.log
+
+      - name: 汇总来源采集状态
+        id: s_status
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          python scripts/source_status.py 2>&1 | tee -a logs/step-source-status.log
+
+      # ---- 构建：失败即不发布 ----
       - name: 重建前端数据
-        if: always()
+        id: s_build
+        continue-on-error: true
         run: |
-          python scripts/build_home.py
-          python scripts/med_build.py
-          python scripts/med_report.py
+          set -o pipefail
+          python scripts/build_home.py 2>&1 | tee -a logs/step-build.log \
+            && python scripts/med_build.py 2>&1 | tee -a logs/step-build.log \
+            && python scripts/med_report.py 2>&1 | tee -a logs/step-build.log
 
+      # ---- 完整性检查：失败即不发布 ----
       - name: 数据完整性检查
-        if: always()
+        id: s_check
+        continue-on-error: true
         run: |
-          python - <<'PY'
+          python - <<'PY' 2>&1 | tee -a logs/step-check.log
           import json, os, sys
           base = "data"
-          required = ["home.json", "refresh.json", "sources.json",
+          required = ["home.json", "refresh.json", "sources.json", "source-status.json",
                       "jobs/index.json", "med/index.json", "med/univ.json", "med/notices.json"]
           errs = []
           for p in required:
@@ -134,41 +188,132 @@ jobs:
                   json.load(open(fp, encoding="utf-8"))
               except Exception as e:
                   errs.append("JSON 损坏: %s (%s)" % (fp, e))
-          idx = json.load(open(os.path.join(base, "jobs", "index.json"), encoding="utf-8"))
-          for i in range(idx.get("count", 0)):
-              fp = os.path.join(base, "jobs", "p%02d.json" % i)
-              if not os.path.isfile(fp) or os.path.getsize(fp) < 10:
-                  errs.append("分片缺失: " + fp)
-          h = json.load(open(os.path.join(base, "home.json"), encoding="utf-8"))
-          st = h.get("stats", {})
-          if not st.get("cumulative"):
-              errs.append("首页累计岗位为 0，疑似构建失败")
-          if st.get("unknown_deadline", 0) > st.get("cumulative", 0):
-              errs.append("截止未知数大于累计数，口径异常")
+          try:
+              idx = json.load(open(os.path.join(base, "jobs", "index.json"), encoding="utf-8"))
+              for i in range(idx.get("count", 0)):
+                  fp = os.path.join(base, "jobs", "p%02d.json" % i)
+                  if not os.path.isfile(fp) or os.path.getsize(fp) < 10:
+                      errs.append("分片缺失: " + fp)
+          except Exception as e:
+              errs.append("分片索引不可读: %s" % e)
+          try:
+              h = json.load(open(os.path.join(base, "home.json"), encoding="utf-8"))
+              st = h.get("stats", {})
+              if not st.get("cumulative"):
+                  errs.append("首页累计岗位为 0，疑似构建失败")
+              if st.get("unknown_deadline", 0) > st.get("cumulative", 0):
+                  errs.append("截止未知数大于累计数，口径异常")
+              if st.get("verified_open", 0) > st.get("cumulative", 0):
+                  errs.append("已核验在招数大于累计数，口径异常")
+          except Exception as e:
+              errs.append("home.json 不可读: %s" % e)
           if errs:
               print("完整性检查失败：")
               for e in errs: print(" -", e)
               sys.exit(1)
-          print("完整性检查通过：累计 %s / 官方核验在招 %s / 截止未知 %s" %
+          print("完整性检查通过：累计 %s / 已核验在招 %s / 截止未知 %s" %
                 (st.get("cumulative"), st.get("verified_open"), st.get("unknown_deadline")))
           PY
 
-      - name: 写入数据版本标记
-        if: always()
+      # ---- 发布闸门：只有构建与完整性检查都通过才放行 ----
+      - name: 发布闸门
+        id: gate
+        run: |
+          BUILD='${{ steps.s_build.outcome }}'
+          CHECK='${{ steps.s_check.outcome }}'
+          REASON=""
+          if [ "$BUILD" != "success" ]; then REASON="页面构建失败"; fi
+          if [ "$CHECK" != "success" ]; then
+            REASON="${REASON}${REASON:+；}数据完整性检查未通过"
+          fi
+          if [ -z "$REASON" ]; then
+            echo "publish=true"  >> "$GITHUB_OUTPUT"
+            echo "::notice::构建与完整性检查均通过，允许发布"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+            echo "::warning::本次不发布：$REASON（线上保留上一版数据）"
+          fi
+
+      # ---- 失败路径：回滚数据，只提交一条故障记录 ----
+      - name: 回滚数据并记录失败
+        if: steps.gate.outputs.publish != 'true'
+        env:
+          REASON: ${{ steps.gate.outputs.reason }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # 恢复为已提交版本，丢弃本次未通过检查的产物
+          git checkout -- data 2>/dev/null || true
+          git clean -fdq data 2>/dev/null || true
+          python - <<'PY'
+          import json, os, datetime
+          now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).isoformat()
+          p = "data/health.json"
+          try:
+              h = json.load(open(p, encoding="utf-8"))
+          except Exception:
+              h = {}
+          h.update({
+              "last_fail_at": now,
+              "last_fail_reason": os.environ.get("REASON", "未记录原因"),
+              "last_fail_run": os.environ.get("RUN_URL", ""),
+              "last_fail_sha": "${{ github.sha }}"[:12],
+              "publish_blocked": True,
+              "data_kept_from": "${{ steps.backup.outputs.prev_commit }}",
+          })
+          h.setdefault("last_success_at", None)
+          h.setdefault("last_build_at", None)
+          json.dump(h, open(p, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print("已记录失败：", h["last_fail_reason"])
+          PY
+          git config user.name "weitu-bot"
+          git config user.email "weitu-bot@users.noreply.github.com"
+          git add -A data/health.json logs
+          if git diff --staged --quiet; then
+            echo "无变化可提交"
+          else
+            git commit -m "chore: 记录发布失败（$(date '+%Y-%m-%d %H:%M')，数据保留上一版）"
+            git pull --rebase --autostash origin main || true
+            git push
+          fi
+          echo "::error::发布已阻断：$REASON。线上仍是上一版数据。"
+          # 让本次运行显示为失败，避免"绿勾但其实没发布"的误读
+          exit 1
+
+      # ---- 成功路径：写版本号并提交 ----
+      - name: 写入数据版本标记与健康记录
+        if: steps.gate.outputs.publish == 'true'
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python - <<'PY'
           import json, datetime
           now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
-          v = now.strftime("%Y%m%dT%H%M%S%z")
           p = "data/version.json"
-          json.dump({"version": v, "built_at": now.isoformat(),
-                     "event": "${{ github.event_name }}", "sha": "${{ github.sha }}"[:12]},
+          json.dump({"version": now.strftime("%Y%m%dT%H%M%S%z"),
+                     "built_at": now.isoformat(),
+                     "event": "${{ github.event_name }}",
+                     "sha": "${{ github.sha }}"[:12]},
                     open(p, "w", encoding="utf-8"), ensure_ascii=False)
-          print("version", v)
+
+          hp = "data/health.json"
+          try:
+              h = json.load(open(hp, encoding="utf-8"))
+          except Exception:
+              h = {}
+          iso = now.isoformat()
+          # 三件事分别记时间，互不覆盖：采集完成、页面构建、发布成功
+          h["last_collect_at"] = iso
+          h["last_build_at"] = iso
+          h["last_success_at"] = iso
+          h["last_success_run"] = "${{ github.run_id }}"
+          h["publish_blocked"] = False
+          json.dump(h, open(hp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print("version", now.strftime("%Y%m%dT%H%M%S%z"))
           PY
 
       - name: 提交更新结果
-        if: always()
+        if: steps.gate.outputs.publish == 'true'
         run: |
           git config user.name "weitu-bot"
           git config user.email "weitu-bot@users.noreply.github.com"
@@ -184,7 +329,7 @@ jobs:
           fi
 
       - name: 回写核验报告到运维仓
-        if: always()
+        if: steps.gate.outputs.publish == 'true'
         continue-on-error: true
         env:
           OPS_TOKEN: ${{ secrets.WEITU_TOKEN }}
@@ -208,18 +353,21 @@ jobs:
           fi
 
       - name: 回路 Issue 并关闭
-        if: github.event_name == 'issues'
+        if: always() && github.event_name == 'issues'
         uses: actions/github-script@v7
         with:
           script: |
             const fs = require('fs');
-            let r = {}, m = {};
-            try { r = JSON.parse(fs.readFileSync('data/refresh.json', 'utf8')); } catch (e) {}
-            try { m = JSON.parse(fs.readFileSync('data/med/notices.json', 'utf8')).meta || {}; } catch (e) {}
-            let vr = {};
-            try { vr = JSON.parse(fs.readFileSync('data/verify-report.json', 'utf8')); } catch (e) {}
+            const read = p => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { return {}; } };
+            const r = read('data/refresh.json');
+            const m = (read('data/med/notices.json').meta) || {};
+            const vr = read('data/verify-report.json');
+            const hl = read('data/health.json');
+            const blocked = hl.publish_blocked === true;
             const body = [
-              `采集已执行：${r.updated_at || '—'}`,
+              blocked
+                ? `本次采集**未发布**：${hl.last_fail_reason || '构建或完整性检查未通过'}。线上仍为上一版数据（${hl.last_success_at || '此前版本'}）。`
+                : `采集已执行并发布：${r.updated_at || '—'}`,
               ``,
               `**机器核验（本站脚本实际打开官网原文核对）**`,
               `- 本轮核验 ${vr.lastRunChecked ?? '—'} 条，通过 ${vr.verifiedRun ?? '—'} 条，正文明示截止日期 ${vr.deadlineConfirmedRun ?? '—'} 条`,
@@ -235,7 +383,7 @@ jobs:
               `- 待核验公告 ${m.unknown ?? 0} / 公示及非岗位 ${m.nonjob ?? 0} / 已确认在招 ${m.open ?? 0}`,
               ``,
               `说明："已核验"仅指本站脚本打开官网原文、命中岗位名且正文明示截止日期，非招聘方人工确认；未通过核验的进入待人工核验队列，不等于实际在招岗位。`,
-              `网站：https://tongtong6668.github.io/weitu/`,
+              `采集状态明细：https://tongtong6668.github.io/weitu/monitor.html`,
             ].join('\n');
             await github.rest.issues.createComment({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, body});
             await github.rest.issues.update({owner: context.repo.owner, repo: context.repo.repo, issue_number: context.issue.number, state: 'closed'});

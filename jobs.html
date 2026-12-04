@@ -8,6 +8,16 @@
 <link rel="stylesheet" href="assets/app.css">
 <link rel="icon" type="image/png" href="assets/logo-mark.png">
 <link rel="apple-touch-icon" href="assets/logo-touch.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="卫途 WEITU">
+<meta property="og:title" content="找岗位 · 卫途 WEITU">
+<meta property="og:description" content="按省份、学历、专业、编制性质、应届生身份筛选公共卫生与医学相关岗位，标注核验状态与截止日期。">
+<meta property="og:url" content="https://tongtong6668.github.io/weitu/jobs.html">
+<meta property="og:image" content="https://tongtong6668.github.io/weitu/assets/og-cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_CN">
+<meta name="twitter:card" content="summary_large_image">
 <script src="assets/stats.js" defer></script>
 </head>
 <body>
@@ -86,6 +96,8 @@
       <button id="reset" type="button">重置筛选</button>
     </div>
   </div>
+
+  <div class="loadstate" id="loadState" hidden></div>
 
   <div class="cards" id="results"><div class="empty">正在加载岗位库…</div></div>
   <div class="loadmore" id="moreWrap" style="display:none"><button id="more" type="button">加载更多</button></div>
@@ -316,22 +328,78 @@ document.addEventListener('weitu:saved', () => { if (typeFilter === '收藏') re
 
     let first = true;
     $('#results').innerHTML = '<div class="empty">正在载入岗位库…</div>';
-    await loadJobsStream((recs, loaded, total) => {
+    await loadJobsStream((recs, loaded, total, meta) => {
       all = all.concat(recs);
       if (first) { first = false; }
       const done = loaded >= total;
-      $('#libNote').innerHTML = done
-        ? '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录' + stamp
-        : '已载入 ' + all.length.toLocaleString('zh-CN') + ' / ' +
-          (idx.total || 0).toLocaleString('zh-CN') + ' 条（' + loaded + '/' + total + ' 片）' + stamp;
+      const expect = (idx.total || 0).toLocaleString('zh-CN');
+      if (!done) {
+        $('#libNote').innerHTML = '已载入 ' + all.length.toLocaleString('zh-CN') + ' / ' +
+          expect + ' 条（' + loaded + '/' + total + ' 片）' + stamp;
+      } else if (meta && !meta.complete) {
+        // 有分片失败：明说"不是完整库"，不拿已载入数冒充总量
+        $('#libNote').innerHTML = '已载入 ' + all.length.toLocaleString('zh-CN') +
+          ' 条，索引应有 ' + expect + ' 条（' + meta.fail + ' 片加载失败）' + stamp;
+      } else {
+        $('#libNote').innerHTML = '共 ' + all.length.toLocaleString('zh-CN') + ' 条记录' + stamp;
+      }
+      renderLoadState(meta, total, loaded);
       shown = PAGE;
       render();
     }, idx);
   } catch (e) {
     $('#results').innerHTML = '<div class="empty">岗位库读取失败：' + esc(e.message) + '</div>';
     $('#libNote').textContent = '载入失败';
+    const box = $('#loadState');
+    box.hidden = false;
+    box.className = 'loadstate bad';
+    box.innerHTML = '<strong>数据未能载入。</strong> 这不是空结果，是数据没拿到。' +
+      '请检查网络后 <button type="button" class="linkbtn" id="retryAll">重新载入</button>。';
+    const b = $('#retryAll');
+    if (b) b.addEventListener('click', () => location.reload());
   }
 })();
+
+/* 分片加载状态条：成功率、失败提示、重试入口。只在有必要时出现，不干扰正常浏览。 */
+function renderLoadState(meta, total, loaded) {
+  const box = $('#loadState');
+  if (!box) return;
+  if (!meta) { box.hidden = true; return; }
+  if (meta.complete) {
+    if (meta.retried > 0) {
+      box.hidden = false;
+      box.className = 'loadstate ok';
+      box.innerHTML = '<span>数据完整（' + meta.ok + '/' + meta.total + ' 片，成功率 ' +
+        meta.rate + '%）。其中 ' + meta.retried + ' 片首次失败后自动重试成功。</span>';
+    } else {
+      box.hidden = true;
+    }
+    return;
+  }
+  const pct = meta.rate;
+  box.hidden = false;
+  box.className = 'loadstate bad';
+  box.innerHTML =
+    '<strong>数据不完整：</strong>' +
+    '<span>已载入 ' + meta.ok + '/' + meta.total + ' 片（成功率 ' + pct + '%），' +
+    meta.fail + ' 片多次重试仍失败。当前列表与筛选结果只覆盖已载入部分，' +
+    '<b>不能代表岗位总量</b>。</span>' +
+    (loaded >= total ? '<button type="button" class="linkbtn" id="retryShard">重新加载失败分片</button>' : '');
+  const b = $('#retryShard');
+  if (b) b.addEventListener('click', async () => {
+    b.disabled = true;
+    b.textContent = '重试中…';
+    const res = await retryFailedShards();
+    all = all.concat(res.records || []);
+    if (res.fixed > 0) {
+      toast('已补回 ' + res.fixed + ' 个分片、' + (res.records || []).length + ' 条记录');
+      render();
+    } else {
+      toast('仍有 ' + res.still + ' 个分片无法加载，请稍后再试');
+    }
+    renderLoadState(shardMeta(), total, total);
+  });
+}
 </script>
 </body>
 </html>
