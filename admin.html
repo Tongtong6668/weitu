@@ -677,7 +677,9 @@ function renderVerify(){
 let MEDROWS = null, MDSEL = new Set();
 async function loadMedRows(){
   if(MEDROWS) return MEDROWS;
-  const d = await fetchJSON('data/med/jobs.json', { items: [] });
+  const r = await fetch('data/med/jobs.json?t=' + Date.now(), { cache: 'no-store' });
+  if(!r.ok) throw new Error('读取失败 HTTP ' + r.status);
+  const d = await r.json();
   const by = {}, order = [];
   (d.items || []).forEach(r => {
     const k = (r.notice_url || r.notice_id || '').trim();
