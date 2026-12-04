@@ -40,6 +40,7 @@
 
   <p class="notice" style="margin:0 0 14px">
     这一页只讲采集本身：哪些来源接了自动采集、这一轮成没成、失败卡在哪里。
+    检查目标分两类：<b>官方源</b>（疾控 / 卫健委 / 就业网，通道 A · C）与<b>院校招聘栏目</b>（按校检查，通道 B），两类失败都列在下表。
     <b>「导航收录」不等于「已接入自动采集」</b>，两栏分开计数，不混算。
     状态来自最近一次实际运行记录；没有运行记录的一律显示「未采集过」，不推测。
   </p>
@@ -144,6 +145,14 @@ function build(){
     }
   });
 
+  // 通道 B（院校招聘栏目，228 所）：不带进来就会把院校的失败藏掉
+  b.forEach(d=>{
+    ROWS.push({name:d.name||d.url,url:d.url,
+      cat:'通道 B · 院校栏目'+(d.province?(' · '+d.province):''),auto:true,
+      status:d.status||(d.ok?'ok':'fail'),checked:d.checked_at||'',error:d.error||'',
+      found:d.found||0,attempts:d.attempts,seconds:d.seconds});
+  });
+
   ROWS.sort((x,y)=>{
     const score = r => r.status==='fail'?0:(r.auto?(r.status==='ok'?1:2):3);
     return score(x)-score(y) || (x.name||'').localeCompare(y.name||'','zh');
@@ -162,7 +171,7 @@ function render(){
     }
     return true;
   });
-  $('#monStamp').textContent = list.length + ' / ' + ROWS.length + ' 条来源' +
+  $('#monStamp').textContent = list.length + ' / ' + ROWS.length + ' 个检查目标' +
     (ST.built_at ? ' · 汇总于 ' + fmtTime(ST.built_at) : '');
   if(!list.length){
     $('#monBody').innerHTML = '<tr><td colspan="7">没有符合条件的来源。</td></tr>';
@@ -220,11 +229,16 @@ async function load(force){
     build();
     const r = ST.round||{};
     const cell=(v,l)=>'<div><b>'+esc(String(v==null?'—':v))+'</b><span>'+esc(l)+'</span></div>';
+    // 口径与首页一致：检查目标 = 官方源(通道 A)+公众号(通道 C)+院校栏目(通道 B)
+    const ca = r.channel_a||{}, cb = r.channel_b||{}, cc = r.channel_c||{};
+    const tgt = r.auto_targets||((ca.total||0)+(cc.total||0)+(cb.total||0));
+    const okN = r.ok_targets||((ca.ok||0)+(cc.ok||0)+(cb.ok||0));
+    const failN = r.fail_targets||((ca.fail||0)+(cc.fail||0)+(cb.fail||0));
     $('#monSum').innerHTML =
       cell(r.sources_total,'全部收录来源') +
-      cell(r.sources_auto,'已接入自动采集') +
-      cell(r.sources_ok,'本轮成功') +
-      cell(r.sources_fail,'本轮失败') +
+      cell(tgt,'自动检查目标') +
+      cell(okN,'本轮成功') +
+      cell(failN,'本轮失败') +
       cell(r.pending_total==null?'—':r.pending_total,'累计待核验') +
       cell(r.notices_added==null?'—':r.notices_added,'院校新增公告');
     render();

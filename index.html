@@ -213,24 +213,32 @@ async function paintSourceHealth(st){
   const now='<span class="shealth">本轮检查 '+(s.collect_at?esc(fmtTime(s.collect_at))+'（'+esc(ageText(s.collect_at))+'）':'尚无记录')+
     ' · 通道 A/B/C（疾控平台 + 院校栏目 + 公众号）合计</span>';
   const cell=(v,l)=>'<div><b>'+esc(String(v))+'</b><span>'+esc(l)+'</span></div>';
+  // 检查目标 = 官方源 + 公众号 + 院校栏目；不能只报 175 收录来源里接入的那几个
+  const tgt = s.auto_targets!=null ? s.auto_targets : (s.auto_total||0);
+  const okN = s.ok_targets!=null ? s.ok_targets : (s.ok||0);
+  const failN = s.fail_targets!=null ? s.fail_targets : (s.fail||0);
+  const sub = s.auto_targets!=null
+    ? '（官方源 '+(s.auto_a||0)+' · 公众号 '+(s.auto_c||0)+' · 院校栏目 '+(s.auto_b||0)+'）'
+    : '';
   let html='<h3>采集覆盖与成功率</h3>'+now+
     '<div class="sgrid">'+
       cell(s.nav_total,'全部收录来源')+
-      cell(s.auto_total,'已接入自动采集')+
-      cell(s.ok,'本轮检查成功')+
-      cell(s.fail,'本轮检查失败')+
+      cell(tgt,'已接入自动采集目标')+
+      cell(okN,'本轮检查成功')+
+      cell(failN,'本轮检查失败')+
       cell((s.found||0).toLocaleString('zh-CN'),'本轮抓取公告链接')+
       cell(s.notice_added==null?'—':s.notice_added,'院校新增公告')+
       cell(s.added==null?'—':s.added,'新增待核验')+
       cell(s.pending_total==null?'—':s.pending_total,'累计待核验')+
     '</div>';
+  if(sub) html+='<div class="srow"><span>检查目标构成'+sub+'；失败 '+failN+' 个中官方源 '+(s.fail_official||0)+' 个、院校栏目 '+(s.fail_college||0)+' 个。</span></div>';
   if(s.fail_list&&s.fail_list.length){
     html+='<ul class="slist">'+s.fail_list.map(f=>
       '<li><span>'+esc(f.name||'未命名来源')+'</span><span class="why">'+esc(f.reason||'原因未记录')+'</span></li>').join('')+'</ul>';
   }
   html+='<div class="srow"><a href="monitor.html">查看每个来源的检查时间与失败原因 ›</a>'+
-    '<span>收录不等于已采集：'+(s.nav_total||0)+' 个来源中目前只有 '+(s.auto_total||0)+' 个接入自动采集；'+
-    '本轮抓取链接含已收录项，去重后的新增量见「新增待核验」。</span></div>';
+    '<span>收录不等于已采集：'+(s.nav_total||0)+' 个收录来源中有 '+(s.auto_a||0)+' 个官方源接入自动采集，'+
+    '另有 '+(s.auto_b||0)+' 所院校招聘栏目按校检查；本轮抓取链接含已收录项，去重后的新增量见「新增待核验」。</span></div>';
   box.innerHTML=html;
 }
 
