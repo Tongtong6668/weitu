@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="assets/app.css">
 <!-- 首屏数据提前发起，别等 JS 解析完再排到队尾：这两份加起来约 20 KB -->
 <link rel="preload" as="fetch" href="data/jobs/head.json" crossorigin="anonymous">
+<link rel="preload" as="script" href="assets/core.js">
+<link rel="preload" as="script" href="assets/filters.js">
 <link rel="preload" as="fetch" href="data/jobs/index.json" crossorigin="anonymous">
 <link rel="icon" type="image/png" href="assets/logo-mark.png">
 <link rel="apple-touch-icon" href="assets/logo-touch.png">
