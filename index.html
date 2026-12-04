@@ -236,8 +236,8 @@ async function paintSourceHealth(st){
     html+='<ul class="slist">'+s.fail_list.map(f=>
       '<li><span>'+esc(f.name||'未命名来源')+'</span><span class="why">'+esc(f.reason||'原因未记录')+'</span></li>').join('')+'</ul>';
   }
-  html+='<div class="srow"><a href="monitor.html">查看每个来源的检查时间与失败原因 ›</a>'+
-    '<span>收录不等于已采集：'+(s.nav_total||0)+' 个收录来源中有 '+(s.auto_a||0)+' 个官方源接入自动采集，'+
+  html+='<div class="srow"><span>逐来源的检查时间与失败原因只在管理员视图里开放，这里不展示明细；'+
+    '收录不等于已采集：'+(s.nav_total||0)+' 个收录来源中有 '+((s.auto_a||0)+(s.auto_c||0))+' 个官方源接入自动采集，'+
     '另有 '+(s.auto_b||0)+' 所院校招聘栏目按校检查；本轮抓取链接含已收录项，去重后的新增量见「新增待核验」。</span></div>';
   box.innerHTML=html;
 }
@@ -286,7 +286,7 @@ async function paint(){
           extra=' · 最近一次失败 '+(HL.last_fail_at?esc(fmtTime(HL.last_fail_at)):'')+'（已恢复）';
         }
         pub.className='pubstate '+cls;
-        pub.innerHTML=parts.join(' · ')+extra+' · <a href="monitor.html">运行明细</a>';
+        pub.innerHTML=parts.join(' · ')+extra;
       }
     }
 

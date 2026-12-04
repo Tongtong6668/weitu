@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>卫途 · 管理台</title>
+<link rel="icon" type="image/png" href="assets/logo-mark.png">
+<link rel="apple-touch-icon" href="assets/logo-touch.png">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .lockwrap{max-width:520px;margin:8vh auto 0;background:#fff;border:1px solid var(--line);
+    border-radius:14px;box-shadow:var(--shadow);padding:26px 24px}
+  .lockwrap h1{font-size:20px;margin-bottom:6px}
+  .lockwrap p.sub{font-size:13px;color:var(--muted);margin-bottom:18px}
+  .lockform{display:flex;gap:8px;flex-wrap:wrap}
+  .lockform input{flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;background:#fff}
+  .lockform input:focus{outline:2px solid #bcd9cc;border-color:var(--green)}
+  .lockmsg{font-size:12.5px;margin-top:12px;min-height:18px}
+  .lockmsg.err{color:#a3321f}
+  .lockmsg.ok{color:var(--ok)}
+  .lockfoot{font-size:11.5px;color:var(--muted);margin-top:16px;padding-top:12px;border-top:1px dashed var(--line)}
+  .admhead{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .admhead h1{font-size:22px}
+  .admhead .more{margin-left:auto;font-size:12.5px;color:var(--muted)}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+  .tabs button{border-radius:99px;padding:7px 16px;font-size:13.5px;font-weight:650;background:#fff}
+  .tabs button[aria-selected="true"]{background:var(--green);color:#fff;border-color:var(--green)}
+  .tabs button[aria-selected="true"]:hover{background:#0a5749}
+  .card{background:#fff;border:1px solid var(--line);border-radius:var(--r);
+    box-shadow:var(--shadow);padding:16px 18px;margin-bottom:14px}
+  .card h3{font-size:15px;font-weight:750;margin-bottom:4px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+  .bar input[type=search]{flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+  .bar label{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .kv div{background:#f7faf8;border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+  .kv b{display:block;font-size:18px;font-weight:750;line-height:1.25}
+  .kv span{font-size:11.5px;color:var(--muted)}
+  table.adm{border-collapse:collapse;width:100%;font-size:12.5px;min-width:820px}
+  table.adm th,table.adm td{padding:9px 11px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  table.adm th{background:#f7faf8;font-weight:700;white-space:nowrap;position:sticky;top:0;z-index:2}
+  table.adm tr.row:hover td{background:#fbfdfc;cursor:pointer}
+  table.adm tr.detail td{background:#fbfdfc;border-bottom:2px solid var(--line);font-size:12px}
+  .st2{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:5px;font-weight:650;white-space:nowrap}
+  .st2.ok{color:#146b4b;background:#e8f5ee}
+  .st2.fail{color:#a3321f;background:#fdeceb}
+  .st2.wait{color:#6b6255;background:#f2efe8}
+  .st2.warn{color:var(--warn);background:var(--warnbg)}
+  .u{color:var(--muted);font-size:11.5px}
+  .pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:12px;font-size:13px}
+  .hide{display:none!important}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;background:#f2f5f3;padding:1px 5px;border-radius:4px}
+</style>
+</head>
+<body>
+<header>
+  <nav>
+    <a class="brand" href="index.html"><img src="assets/logo.png" alt="卫途"><small>WEITU · 公卫职业发展</small></a>
+    <div class="navlinks">
+      <a href="index.html">首页</a>
+      <a href="jobs.html">岗位</a>
+      <a href="med.html">医学高校</a>
+      <a href="sources.html">来源</a>
+      <span aria-current="page">管理台</span>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <!-- 未解锁 -->
+  <section class="lockwrap" id="lock">
+    <h1>运维管理台</h1>
+    <p class="sub">逐来源采集状态与逐岗位核验证据都以密文存放，页面本身不含数据。口令不对就解不开。</p>
+    <form class="lockform" id="lockform" autocomplete="on">
+      <input id="pw" type="password" name="wt-admin-pass" autocomplete="current-password"
+             placeholder="管理员口令" aria-label="管理员口令" required>
+      <button class="primary" type="submit" id="lockbtn">解锁</button>
+    </form>
+    <p class="lockmsg" id="lockmsg"></p>
+    <p class="lockfoot">解锁只在本标签页内有效，关闭页面即失效。连续失败请检查口令是否轮换过。</p>
+  </section>
+
+  <!-- 已解锁 -->
+  <div id="app" class="hide">
+    <div class="admhead">
+      <h1>运维管理台</h1>
+      <span class="more" id="admstamp"></span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-tab="mon" aria-selected="true">采集监控</button>
+      <button role="tab" data-tab="verify" aria-selected="false">核验证据</button>
+      <button role="tab" data-tab="run" aria-selected="false">运行状态</button>
+      <button id="relock" style="margin-left:auto">锁定并清除</button>
+    </div>
+
+    <!-- 采集监控 -->
+    <section id="tab-mon">
+      <div class="card">
+        <h3>采集覆盖与成功率</h3>
+        <p class="u" id="monnote"></p>
+        <div class="kv" id="monsum" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="bar">
+          <input id="mq" type="search" placeholder="搜索来源名称或网址，如 疾控 / sz.gov.cn">
+          <label><input type="checkbox" id="monFail"> 只看失败</label>
+          <label><input type="checkbox" id="monAuto"> 只看已接入</label>
+          <label><input type="checkbox" id="monEmpty"> 只看成功但空跑</label>
+          <span class="u" id="moncount"></span>
+        </div>
+        <div class="monwrap">
+          <table class="adm">
+            <thead><tr>
+              <th>来源</th><th>通道</th><th>最近检查</th><th>状态</th><th>发现</th><th>失败原因 / 重试</th>
+            </tr></thead>
+            <tbody id="monbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 核验证据 -->
+    <section id="tab-verify" class="hide">
+      <div class="card">
+        <h3>岗位核验证据</h3>
+        <p class="u" id="vnote"></p>
+        <div class="kv" id="vsum" style="margin-top:10px"></div>
+      </div>
+      <div class="card">
+        <div class="bar">
+          <input id="vq" type="search" placeholder="搜索岗位名称或网址">
+          <label><input type="radio" name="vres" value="all" checked> 全部</label>
+          <label><input type="radio" name="vres" value="verified"> 已验证</label>
+          <label><input type="radio" name="vres" value="unverified"> 未验证</label>
+          <label><input type="checkbox" id="vdl"> 只看截止日未确认</label>
+          <button type="button" id="vcsv">导出当前筛选 CSV</button>
+          <span class="u" id="vcount"></span>
+        </div>
+        <div class="monwrap">
+          <table class="adm">
+            <thead><tr>
+              <th>岗位</th><th>HTTP</th><th>标题命中</th><th>截止日</th><th>结果</th><th>核验时间</th>
+            </tr></thead>
+            <tbody id="vbody"></tbody>
+          </table>
+        </div>
+        <div class="pg" id="vpg"></div>
+      </div>
+    </section>
+
+    <!-- 运行状态 -->
+    <section id="tab-run" class="hide">
+      <div class="card">
+        <h3>发布状态</h3>
+        <div class="kv" id="runsum" style="margin-top:10px"></div>
+        <p class="u" id="runfail" style="margin-top:10px"></p>
+      </div>
+      <div class="card">
+        <h3>本轮各通道</h3>
+        <div class="monwrap">
+          <table class="adm" style="min-width:560px">
+            <thead><tr><th>通道</th><th>检查目标</th><th>成功</th><th>失败</th><th>产出</th></tr></thead>
+            <tbody id="runbody"></tbody>
+          </table>
+        </div>
+        <p class="u" style="margin-top:10px" id="runraw"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const b64buf = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const fmt = t => t ? String(t).slice(0,16).replace('T',' ') : '—';
+function ago(t){
+  if(!t) return '';
+  const d = (Date.now() - new Date(t).getTime()) / 1000;
+  if (isNaN(d)) return '';
+  if (d < 3600) return Math.max(1, Math.round(d/60)) + ' 分钟前';
+  if (d < 86400) return Math.round(d/3600) + ' 小时前';
+  return Math.round(d/86400) + ' 天前';
+}
+
+/* ---------- 解密：WebCrypto 需要 https 或 localhost ---------- */
+let KEY = null, META = null, MON = null, VER = null, HEALTH = null, VERSION = null;
+
+async function deriveKey(pass){
+  if(!(window.crypto && crypto.subtle)){
+    throw new Error('当前环境不支持 WebCrypto，请用 https 或 localhost 打开');
+  }
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass),
+    'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    {name:'PBKDF2', salt:b64buf(META.salt), iterations:META.iter, hash:'SHA-256'},
+    base, {name:'AES-GCM', length:256}, false, ['decrypt']);
+}
+
+async function openPack(name){
+  const r = await fetch('data/admin/' + name, {cache:'no-store'});
+  if(!r.ok) throw new Error('读取 ' + name + ' 失败（HTTP ' + r.status + '）');
+  const blob = await r.json();
+  const pt = await crypto.subtle.decrypt(
+    {name:'AES-GCM', iv:b64buf(blob.iv), additionalData:new TextEncoder().encode(name)},
+    KEY, b64buf(blob.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+
+async function unlock(pass){
+  if(!META) META = await (await fetch('data/admin/meta.json', {cache:'no-store'})).json();
+  KEY = await deriveKey(pass);
+  const [m, v] = await Promise.all([openPack('monitor.enc'), openPack('verify.enc')]);
+  MON = m; VER = v;
+  const [h, ver] = await Promise.all([
+    fetch('data/health.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null),
+    fetch('data/version.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null)
+  ]);
+  HEALTH = h; VERSION = ver;
+  renderAll();
+  sessionStorage.setItem('wt_admin_pw', pass);
+  $('#lock').classList.add('hide');
+  $('#app').classList.remove('hide');
+}
+
+function relock(){
+  KEY = MON = VER = null;
+  sessionStorage.removeItem('wt_admin_pw');
+  $('#app').classList.add('hide');
+  $('#lock').classList.remove('hide');
+  $('#pw').value = '';
+  $('#lockmsg').textContent = '已锁定。';
+  $('#lockmsg').className = 'lockmsg ok';
+}
+
+$('#lockform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('#pw').value;
+  const msg = $('#lockmsg'), btn = $('#lockbtn');
+  msg.className = 'lockmsg'; msg.textContent = '正在解密…'; btn.disabled = true;
+  try{
+    await unlock(pw);
+    msg.className = 'lockmsg ok'; msg.textContent = '已解锁。';
+  }catch(err){
+    KEY = null;
+    const bad = /OperationError|DataError/.test(err.name || '');
+    msg.className = 'lockmsg err';
+    msg.textContent = bad ? '口令不对，解不开密文。' : ('解锁失败：' + err.message);
+  }finally{ btn.disabled = false; }
+});
+
+$('#relock').addEventListener('click', relock);
+
+document.querySelectorAll('.tabs [data-tab]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs [data-tab]').forEach(x =>
+      x.setAttribute('aria-selected', String(x === b)));
+    ['mon','verify','run'].forEach(t => $('#tab-' + t).classList.toggle('hide', t !== b.dataset.tab));
+  });
+});
+
+/* ---------- 采集监控 ---------- */
+let MONROWS = [];
+function buildMon(){
+  const items = (MON.items || []);
+  const a = MON.channel_a_detail || [], b = MON.channel_b_detail || [], c = MON.channel_c_detail || [];
+  const hostOf = u => { try{ return new URL(u).host.replace(/^www\./,''); }catch(e){ return ''; } };
+  const aByHost = {}, bByHost = {}, cByHost = {};
+  a.forEach(d => { const h = hostOf(d.url); if(h) aByHost[h] = d; });
+  b.forEach(d => { const h = hostOf(d.url); if(h && !bByHost[h]) bByHost[h] = d; });
+  c.forEach(d => { const h = hostOf(d.url); if(h && !cByHost[h]) cByHost[h] = d; });
+
+  const rows = items.map(x => {
+    const h = hostOf(x.url);
+    const da = aByHost[h], db = bByHost[h], dc = cByHost[h];
+    const src = da || db || dc;
+    return {
+      name: x.name || '', url: x.url || '',
+      cat: x.channel === 'collect2' ? 'A · 官方源' : x.channel === 'med' ? 'B · 院校栏目'
+         : x.channel === 'wechat' ? 'C · 公众号' : '仅导航',
+      auto: !!x.auto, status: x.status || 'nav-only',
+      checked: x.last_checked || '', error: x.error || '',
+      found: (da && da.found) || (db && db.found) || 0,
+      attempts: (src && src.attempts) || null, seconds: (src && src.seconds) || null
+    };
+  });
+
+  const seen = new Set(rows.map(r => hostOf(r.url)));
+  a.forEach(d => {
+    const h = hostOf(d.url);
+    if(h && !seen.has(h)){
+      seen.add(h);
+      rows.push({name:d.name || d.url, url:d.url, cat:'A · 额外接入', auto:true,
+        status:d.status || 'fail', checked:d.checked_at || '', error:d.error || '',
+        found:d.found || 0, attempts:d.attempts, seconds:d.seconds});
+    }
+  });
+  b.forEach(d => rows.push({
+    name:d.name || d.url, url:d.url, cat:'B · 院校栏目' + (d.province ? ' · ' + d.province : ''),
+    auto:true, status:d.status || (d.ok ? 'ok' : 'fail'), checked:d.checked_at || '',
+    error:d.error || '', found:d.found || 0, attempts:d.attempts, seconds:d.seconds
+  }));
+  c.forEach(d => rows.push({
+    name:d.name || d.url, url:d.url, cat:'C · 公众号', auto:true,
+    status:d.status || 'fail', checked:d.checked_at || '', error:d.error || '',
+    found:d.found || 0, attempts:d.attempts, seconds:d.seconds
+  }));
+
+  const rank = r => r.status === 'fail' ? 0 : (r.status === 'ok' ? (r.found ? 1 : 2) : 3);
+  rows.sort((x, y) => rank(x) - rank(y) || (x.name || '').localeCompare(y.name || '', 'zh'));
+  return rows;
+}
+
+function stTag(s){
+  if(s === 'ok') return '<span class="st2 ok">成功</span>';
+  if(s === 'fail') return '<span class="st2 fail">失败</span>';
+  return '<span class="st2 wait">仅导航</span>';
+}
+
+function renderMon(){
+  const q = ($('#mq').value || '').trim().toLowerCase();
+  const onlyFail = $('#monFail').checked, onlyAuto = $('#monAuto').checked, onlyEmpty = $('#monEmpty').checked;
+  const list = MONROWS.filter(r => {
+    if(onlyFail && r.status !== 'fail') return false;
+    if(onlyAuto && !r.auto) return false;
+    if(onlyEmpty && !(r.status === 'ok' && r.auto && !r.found)) return false;
+    if(q){
+      const hay = (r.name + ' ' + r.url + ' ' + r.cat).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  $('#moncount').textContent = list.length + ' / ' + MONROWS.length + ' 个检查目标';
+  if(!list.length){ $('#monbody').innerHTML = '<tr><td colspan="6">没有符合条件的来源。</td></tr>'; return; }
+  $('#monbody').innerHTML = list.map(r => {
+    const retry = r.status === 'fail'
+      ? (r.attempts ? '共尝试 ' + r.attempts + ' 次' : '重试后仍失败')
+      : (r.seconds ? '耗时 ' + r.seconds + 's' : '—');
+    const emp = (r.status === 'ok' && r.auto && !r.found) ? '<div class="u">成功但未抓到链接</div>' : '';
+    const reason = r.status === 'fail'
+      ? '<div style="color:#a3321f">' + esc((r.error || '原因未记录').slice(0,140)) + '</div><div class="u">' + esc(retry) + '</div>'
+      : '<span class="u">' + esc(retry) + '</span>';
+    return '<tr class="row"><td><div><b>' + esc(r.name) + '</b></div>' +
+      '<div class="u">' + esc(r.url || '') + '</div></td>' +
+      '<td>' + esc(r.cat) + '</td>' +
+      '<td>' + (r.checked ? esc(fmt(r.checked)) + '<div class="u">' + esc(ago(r.checked)) + '</div>' : '<span class="u">无记录</span>') + '</td>' +
+      '<td>' + stTag(r.status) + emp + '</td>' +
+      '<td>' + (r.auto ? esc(String(r.found || 0)) : '—') + '</td>' +
+      '<td>' + reason + '</td></tr>';
+  }).join('');
+}
+
+function renderMonSum(){
+  const R = MON.round || {};
+  const ca = R.channel_a || {}, cb = R.channel_b || {}, cc = R.channel_c || {};
+  const tgt = R.auto_targets || ((ca.total||0)+(cc.total||0)+(cb.total||0));
+  const okN = R.ok_targets || ((ca.ok||0)+(cc.ok||0)+(cb.ok||0));
+  const failN = R.fail_targets || ((ca.fail||0)+(cc.fail||0)+(cb.fail||0));
+  const cell = (v, l) => '<div><b>' + esc(String(v == null ? '—' : v)) + '</b><span>' + esc(l) + '</span></div>';
+  $('#monsum').innerHTML =
+    cell(R.sources_total, '全部收录来源') +
+    cell(tgt, '自动检查目标') +
+    cell(okN, '本轮检查成功') +
+    cell(failN, '本轮检查失败') +
+    cell((R.found || 0).toLocaleString('zh-CN'), '本轮抓取公告链接') +
+    cell(R.notices_added == null ? '—' : R.notices_added, '院校新增公告') +
+    cell(R.added == null ? '—' : R.added, '新增待核验') +
+    cell(R.pending_total == null ? '—' : R.pending_total, '累计待核验');
+  $('#monnote').innerHTML = '本轮检查 ' + esc(fmt(R.collect_at)) + '（' + esc(ago(R.collect_at)) + '） · ' +
+    '目标构成：官方源 ' + esc(String(ca.total||0)) + ' · 公众号 ' + esc(String(cc.total||0)) +
+    ' · 院校栏目 ' + esc(String(cb.total||0)) + '；' +
+    '失败 ' + esc(String(failN)) + ' 个中官方源 ' + esc(String((ca.fail||0)+(cc.fail||0))) +
+    ' 个、院校栏目 ' + esc(String(cb.fail||0)) + ' 个。' +
+    '「发现」是页面上抽到的公告链接数，含已收录项，去重后的新增量看「新增待核验」。';
+}
+
+/* ---------- 核验证据 ---------- */
+let VROWS = [], VPAGE = 0, VPER = 100;
+function renderVerifySum(){
+  const items = VER.items || [];
+  const c = {verified:0, unverified:0};
+  items.forEach(x => { if(x.result === 'verified') c.verified++; else c.unverified++; });
+  const dl = items.filter(x => x.checks && x.checks.deadlineConfirmed === false).length;
+  const cell = (v, l) => '<div><b>' + esc(String(v)) + '</b><span>' + esc(l) + '</span></div>';
+  $('#vsum').innerHTML =
+    cell(items.length, '核验记录总数') + cell(c.verified, '官网已命中标题') +
+    cell(c.unverified, '尚未核验通过') + cell(dl, '截止日与原文不符');
+  $('#vnote').textContent = '核验时间 ' + fmt(VER.updated) +
+    '｜判定依据：官网域名 + HTTP 200 + 标题命中 + 原文截止日比对。只有四项都过才算已验证。';
+}
+
+function vfilter(){
+  const q = ($('#vq').value || '').trim().toLowerCase();
+  const res = (document.querySelector('input[name=vres]:checked') || {}).value || 'all';
+  const dlOnly = $('#vdl').checked;
+  return (VER.items || []).filter(x => {
+    if(res !== 'all' && (x.result || 'unverified') !== res) return false;
+    if(dlOnly && !(x.checks && x.checks.deadlineConfirmed === false)) return false;
+    if(q){
+      const hay = ((x.title || '') + ' ' + (x.url || '') + ' ' + (x.reason || '')).toLowerCase();
+      if(hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+}
+
+function renderVerify(){
+  const list = vfilter();
+  const pages = Math.max(1, Math.ceil(list.length / VPER));
+  if(VPAGE >= pages) VPAGE = pages - 1;
+  const page = list.slice(VPAGE * VPER, VPAGE * VPER + VPER);
+  $('#vcount').textContent = list.length + ' 条命中';
+  if(!page.length){ $('#vbody').innerHTML = '<tr><td colspan="6">没有符合条件的记录。</td></tr>'; $('#vpg').innerHTML = ''; return; }
+  $('#vbody').innerHTML = page.map((x, i) => {
+    const ck = x.checks || {};
+    const ok = x.result === 'verified';
+    const dlState = ck.deadlineConfirmed === true ? '<span class="st2 ok">一致</span>'
+      : ck.deadlineConfirmed === false ? '<span class="st2 fail">不符</span>'
+      : '<span class="st2 warn">未确认</span>';
+    const httpTag = ck.http === 200 ? '<span class="st2 ok">200</span>'
+      : ck.http ? '<span class="st2 fail">' + esc(String(ck.http)) + '</span>'
+      : '<span class="u">—</span>';
+    const titleTag = ck.titleHit ? '<span class="st2 ok">命中</span>' : '<span class="st2 warn">未命中</span>';
+    const dls = (ck.deadlinesInBody || []).join('、');
+    return '<tr class="row" data-i="' + (VPAGE * VPER + i) + '">' +
+      '<td><div><b>' + esc(x.title || '（无标题）') + '</b></div>' +
+        '<div class="u">' + esc((x.url || '').slice(0, 90)) + '</div></td>' +
+      '<td>' + httpTag + '</td><td>' + titleTag + '</td>' +
+      '<td>' + dlState + '<div class="u">' + esc(x.claimedDeadline || '未声明') + '</div></td>' +
+      '<td>' + (ok ? '<span class="st2 ok">已验证</span>' : '<span class="st2 wait">未验证</span>') +
+        '<div class="u">' + esc((x.reason || '').slice(0, 26)) + '</div></td>' +
+      '<td>' + esc(x.verifiedAt || '—') + '</td></tr>' +
+      '<tr class="detail hide" data-d="' + (VPAGE * VPER + i) + '"><td colspan="6">' +
+        '<div><b>链接：</b><a href="' + esc(x.url || '#') + '" target="_blank" rel="noopener">' + esc(x.url || '—') + '</a></div>' +
+        '<div><b>判定理由：</b>' + esc(x.reason || '—') + '</div>' +
+        '<div><b>主机：</b>' + esc(ck.host || '—') + (ck.officialHost ? '（官方域名）' : '（非官方域名）') +
+          ' · <b>正文长度：</b>' + esc(String(ck.bodyLen == null ? '—' : ck.bodyLen)) + ' 字符</div>' +
+        '<div><b>原文截止日：</b>' + esc(dls || '正文未出现明确截止日') + '</div>' +
+        '<div><b>最终地址：</b>' + esc(ck.finalUrl || '—') + '</div>' +
+      '</td></tr>';
+  }).join('');
+
+  $('#vbody').querySelectorAll('tr.row').forEach(tr => {
+    tr.addEventListener('click', () => {
+      const d = $('#vbody').querySelector('tr.detail[data-d="' + tr.dataset.i + '"]');
+      if(d) d.classList.toggle('hide');
+    });
+  });
+
+  $('#vpg').innerHTML = pages > 1
+    ? '<button type="button" data-p="-1"' + (VPAGE === 0 ? ' disabled' : '') + '>上一页</button>' +
+      '<span>' + (VPAGE + 1) + ' / ' + pages + ' 页（共 ' + list.length + ' 条）</span>' +
+      '<button type="button" data-p="1"' + (VPAGE >= pages - 1 ? ' disabled' : '') + '>下一页</button>'
+    : (list.length ? '<span class="u">共 ' + list.length + ' 条，已全部显示</span>' : '');
+  $('#vpg').querySelectorAll('button[data-p]').forEach(b => b.addEventListener('click', () => {
+    VPAGE += Number(b.dataset.p); renderVerify(); window.scrollTo({top: 0, behavior:'smooth'});
+  }));
+}
+
+function exportCsv(){
+  const list = vfilter();
+  const head = ['岗位', '网址', '声明截止日', '核验结果', 'HTTP', '标题命中', '截止日核对', '判定理由', '核验时间'];
+  const cellv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const lines = [head.map(cellv).join(',')].concat(list.map(x => {
+    const ck = x.checks || {};
+    return [x.title, x.url, x.claimedDeadline, x.result, ck.http, ck.titleHit ? '是' : '否',
+      ck.deadlineConfirmed === true ? '一致' : ck.deadlineConfirmed === false ? '不符' : '未确认',
+      x.reason, x.verifiedAt].map(cellv).join(',');
+  }));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '核验证据_' + (VERSION && VERSION.version ? VERSION.version : 'export') + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* ---------- 运行状态 ---------- */
+function renderRun(){
+  const H = HEALTH || {}, V = VERSION || {}, R = MON.round || {};
+  const cell = (v, l) => '<div><b>' + esc(String(v == null || v === '' ? '—' : v)) + '</b><span>' + esc(l) + '</span></div>';
+  $('#runsum').innerHTML =
+    cell(V.version || '—', '数据版本') +
+    cell(fmt(H.last_success_at), '最近成功发布') +
+    cell(fmt(H.last_collect_at), '最近采集') +
+    cell(fmt(H.last_build_at), '最近页面构建') +
+    cell(fmt(H.last_fail_at), '最近失败') +
+    cell(H.publish_blocked ? '已阻断' : '正常', '发布闸门');
+  $('#runfail').innerHTML = H.last_fail_reason
+    ? '<b>最近失败原因：</b>' + esc(H.last_fail_reason) +
+      (H.last_fail_run ? ' · <a href="' + esc(H.last_fail_run) + '" target="_blank" rel="noopener">运行记录</a>' : '')
+    : '最近没有失败记录。';
+  const ca = R.channel_a || {}, cb = R.channel_b || {}, cc = R.channel_c || {};
+  const rows = [
+    ['A · 官方源（疾控 / 卫健委 / 就业网）', ca, (ca.found || 0) + ' 条链接，新增 ' + (ca.added == null ? '—' : ca.added)],
+    ['B · 院校招聘栏目', cb, (cb.notices || 0) + ' 条公告，抓取 ' + (cb.found || 0) + ' 条，新增 ' + (cb.added == null ? '—' : cb.added)],
+    ['C · 公众号单篇', cc, '按人工确认的文章地址解析']
+  ];
+  $('#runbody').innerHTML = rows.map(([n, o, out]) =>
+    '<tr><td>' + esc(n) + '</td><td>' + esc(String(o.total == null ? '—' : o.total)) + '</td>' +
+    '<td>' + esc(String(o.ok == null ? '—' : o.ok)) + '</td>' +
+    '<td>' + esc(String(o.fail == null ? '—' : o.fail)) + '</td>' +
+    '<td>' + esc(out) + '</td></tr>').join('');
+  $('#runraw').innerHTML = '采集触发：' + esc(R.trigger || '—') +
+    ' · 核验总数：' + esc(String(R.verified_total == null ? '—' : R.verified_total)) +
+    ' · 本轮核验条数：' + esc(String(R.verify_checked == null ? '—' : R.verify_checked)) +
+    ' · 岗位总量：' + esc(String(R.jobs_total == null ? '—' : R.jobs_total));
+}
+
+/* ---------- 装配 ---------- */
+function renderAll(){
+  $('#admstamp').textContent = '数据版本 ' + ((VERSION && VERSION.version) || '—') +
+    ' · 明细来自 ' + fmt(MON.built_at || '');
+  MONROWS = buildMon();
+  renderMonSum(); renderMon();
+  renderVerifySum(); renderVerify();
+  renderRun();
+}
+
+['#mq','#monFail','#monAuto','#monEmpty'].forEach(s =>
+  $(s).addEventListener('input', renderMon));
+['#vq','#vdl'].forEach(s => $(s).addEventListener('input', () => { VPAGE = 0; renderVerify(); }));
+document.querySelectorAll('input[name=vres]').forEach(r =>
+  r.addEventListener('change', () => { VPAGE = 0; renderVerify(); }));
+$('#vcsv').addEventListener('click', exportCsv);
+
+/* 本标签页内刷新免重输 */
+(async function autoResume(){
+  const saved = sessionStorage.getItem('wt_admin_pw');
+  if(!saved) return;
+  $('#lockmsg').textContent = '正在用本标签页的会话解锁…';
+  try{ await unlock(saved); }
+  catch(e){ sessionStorage.removeItem('wt_admin_pw'); $('#lockmsg').textContent = '会话口令已失效，请重新输入。'; }
+})();
+</script>
+</body>
+</html>

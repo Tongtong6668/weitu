@@ -10,7 +10,8 @@ name: 卫途 · 岗位与院校来源更新
 #   采集步骤失败 → 继续跑，日志留存
 #   构建失败     → 不发布，回滚到上一版已提交数据
 #   完整性检查失败 → 不发布，回滚
-#   三项全过     → 才写 version.json 并提交
+#   明细加密失败   → 不发布（防止来源明细与核验证据以明文公开）
+#   四项全过     → 才写 version.json 并提交
 
 on:
   schedule:
@@ -215,16 +216,37 @@ jobs:
                 (st.get("cumulative"), st.get("verified_open"), st.get("unknown_deadline")))
           PY
 
-      # ---- 发布闸门：只有构建与完整性检查都通过才放行 ----
+      # ---- 运维明细加密：失败即不发布，避免明文运维数据被公开 ----
+      - name: 安装加密依赖
+        id: s_dep
+        continue-on-error: true
+        run: |
+          python -m pip install --quiet --disable-pip-version-check cryptography 2>&1 | tail -3 \
+            || python -m pip install --quiet --disable-pip-version-check cryptography 2>&1 | tail -3
+
+      - name: 加密运维明细并清除明文
+        id: s_pack
+        continue-on-error: true
+        env:
+          ADMIN_PASS: ${{ secrets.ADMIN_PASS }}
+        run: |
+          set -o pipefail
+          python scripts/admin_pack.py 2>&1 | tee -a logs/step-admin-pack.log
+
+      # ---- 发布闸门：构建、完整性检查、明细加密三者都通过才放行 ----
       - name: 发布闸门
         id: gate
         run: |
           BUILD='${{ steps.s_build.outcome }}'
           CHECK='${{ steps.s_check.outcome }}'
+          PACK='${{ steps.s_pack.outcome }}'
           REASON=""
           if [ "$BUILD" != "success" ]; then REASON="页面构建失败"; fi
           if [ "$CHECK" != "success" ]; then
             REASON="${REASON}${REASON:+；}数据完整性检查未通过"
+          fi
+          if [ "$PACK" != "success" ]; then
+            REASON="${REASON}${REASON:+；}运维明细加密未完成（禁止明文发布）"
           fi
           if [ -z "$REASON" ]; then
             echo "publish=true"  >> "$GITHUB_OUTPUT"
