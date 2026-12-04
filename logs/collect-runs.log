@@ -1,1 +1,2 @@
 2026-12-03 20:03:30 +0800 | event=workflow_dispatch | trigger=私有仓取脚本链路验证 | sha=ca96695233a9
+2026-12-04 10:01:33 +0800 | event=workflow_dispatch | trigger=修复 med_deep 解析崩溃后重跑 | sha=c8072e300c28

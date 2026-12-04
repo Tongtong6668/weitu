@@ -58,3 +58,63 @@
 {"at": "2026-12-03T20:14:32.283693+08:00", "notice_id": "mn12c64631e9", "status": "链接失效", "reason": "UnicodeEncodeError:'ascii' codec can't encode characters in position 54-55: ord", "methods": [], "errors": [], "jobs": 0}
 {"at": "2026-12-03T20:14:35.264023+08:00", "notice_id": "mn2f693a88b4", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
 {"at": "2026-12-03T20:14:36.778510+08:00", "notice_id": "mn0ca038f205", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:05:46.936169+08:00", "notice_id": "mnc45b9bfb37", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:05:49.040992+08:00", "notice_id": "mnc451041e4b", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:05:50.683435+08:00", "notice_id": "mn962a63a511", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:05:52.817415+08:00", "notice_id": "mn36ca029d6c", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:05:58.160173+08:00", "notice_id": "mn2c398877d0", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:05:58.160985+08:00", "notice_id": "mnd508d5e917", "status": "链接失效", "reason": "UnicodeEncodeError:'ascii' codec can't encode characters in position 54-55: ord", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:05:58.814262+08:00", "notice_id": "mnc6aebb2434", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:00.662259+08:00", "notice_id": "mna011bbdd5b", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:01.466887+08:00", "notice_id": "mn4697a9c2b3", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:02.261761+08:00", "notice_id": "mn4e75497446", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:05.864091+08:00", "notice_id": "mnf7a0526aa7", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:06.575593+08:00", "notice_id": "mn3926b56052", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:07.135754+08:00", "notice_id": "mnca1df9d40b", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:07.136219+08:00", "notice_id": "mnf01e96f1b4", "status": "链接失效", "reason": "UnicodeEncodeError:'ascii' codec can't encode characters in position 55-56: ord", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:08.202701+08:00", "notice_id": "mn321cab35b6", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:09.633326+08:00", "notice_id": "mn6984c72f8b", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:10.664862+08:00", "notice_id": "mn3c20c0648d", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:12.344386+08:00", "notice_id": "mn802b8df6f5", "status": "待核验", "reason": "正文过短，无法解析", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:06:14.798559+08:00", "notice_id": "mn66db184558", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:16.614714+08:00", "notice_id": "mn0e7e2d9fe0", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:18.309673+08:00", "notice_id": "mn7e1fe004fb", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:20.323560+08:00", "notice_id": "mn17d5755ad4", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:21.807567+08:00", "notice_id": "mn93f02c3828", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:23.942421+08:00", "notice_id": "mn8f1a16f666", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:25.352087+08:00", "notice_id": "mn05c2a45bfe", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:26.804939+08:00", "notice_id": "mn3d681e190f", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:27.495293+08:00", "notice_id": "mn418645c55b", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:29.231828+08:00", "notice_id": "mnfd733eb1f2", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:30.607014+08:00", "notice_id": "mna658d9e74e", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:31.307438+08:00", "notice_id": "mncb1a505836", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:32.048297+08:00", "notice_id": "mn07afc82bd0", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:32.787789+08:00", "notice_id": "mnca850dc28a", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:33.522539+08:00", "notice_id": "mn369f932dc2", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:34.284572+08:00", "notice_id": "mn2e547ffa99", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:37.466179+08:00", "notice_id": "mnaac0a7371a", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:38.190985+08:00", "notice_id": "mnae0876211e", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:38.918314+08:00", "notice_id": "mn717b9868b7", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:42.292032+08:00", "notice_id": "mn031c61abd5", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:45.820607+08:00", "notice_id": "mn9caf009532", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:50.444281+08:00", "notice_id": "mndd96203648", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:52.719198+08:00", "notice_id": "mn7e208b2d2d", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:06:59.267385+08:00", "notice_id": "mn050718fc5f", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:01.860830+08:00", "notice_id": "mn28e2a59b56", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:05.242540+08:00", "notice_id": "mn9d6097ac2c", "status": "已截止", "reason": "", "methods": ["正文HTML", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://kdc.njmu.edu.cn/_upload/article/files/d2/72/5bed98a2442ea59afd27d8768a71/63e2a1c5-c0b6-431e-99b6-d6cf233dc178.doc", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 1}
+{"at": "2026-12-04T10:07:07.597521+08:00", "notice_id": "mn917c16b936", "status": "已截止", "reason": "", "methods": ["正文HTML", "老版doc/xls无法零依赖解析"], "errors": [{"url": "https://kdhr.njmu.edu.cn/_upload/article/files/e6/c3/05e188224f929db1cdd311a2a386/54009ff6-bb44-4767-8d2d-2558b09a7016.doc", "reason": "老版doc/xls无法零依赖解析"}], "jobs": 1}
+{"at": "2026-12-04T10:07:09.516581+08:00", "notice_id": "mn0d54b395ec", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:11.695118+08:00", "notice_id": "mn6fccc71158", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:13.219361+08:00", "notice_id": "mn5d30764377", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:13.219443+08:00", "notice_id": "mn49a97a1806", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:07:14.070083+08:00", "notice_id": "mn605dc028fb", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:14.070176+08:00", "notice_id": "mnaac5568d8f", "status": "待核验", "reason": "列表页/栏目首页，非公告详情页", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:07:14.866613+08:00", "notice_id": "mn290e3f0ab4", "status": "链接失效", "reason": "HTTPError:HTTP Error 403: Forbidden", "methods": [], "errors": [], "jobs": 0}
+{"at": "2026-12-04T10:07:17.662245+08:00", "notice_id": "mna1aaa2ab66", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:19.229270+08:00", "notice_id": "mn2d828dff50", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:20.771435+08:00", "notice_id": "mn7174e04e30", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:22.656048+08:00", "notice_id": "mnf2b5e1fb29", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:24.073492+08:00", "notice_id": "mne15e4a6229", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:25.630237+08:00", "notice_id": "mnc693a528da", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:30.220051+08:00", "notice_id": "mn4a53ffa8ae", "status": "已截止", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
+{"at": "2026-12-04T10:07:32.923644+08:00", "notice_id": "mn50593cfced", "status": "待核验", "reason": "", "methods": ["正文HTML"], "errors": [], "jobs": 1}
